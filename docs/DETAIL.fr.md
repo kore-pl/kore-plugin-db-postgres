@@ -14,7 +14,7 @@ La priorité de configuration est `config.json` > environnement > valeurs du cod
 
 ## Périmètre de sécurité
 
-Aucune surface d’injection shell : pg_dump / pg_restore / psql utilisent un argv fixe, les noms de base uniquement comme argument positionnel et les noms de table uniquement via `--table=` ; les mots de passe n’entrent jamais dans argv / ps / journaux. La restauration exige `confirm=true`, snapshot automatiquement la base cible (désactivable explicitement) et peut la créer si elle manque ; les restaurations en texte brut sont encapsulées dans BEGIN/COMMIT pour l’atomicité. Les chemins de sauvegarde sont vérifiés lexicalement et contre les liens symboliques, sans fichier partiel en cas d’échec. Niveau de profondeur `basic` : cas limites et injection de fautes reportés à v1.1.
+Aucune surface d’injection shell : pg_dump / pg_restore / psql utilisent un argv fixe, les noms de base uniquement comme argument positionnel et les noms de table uniquement via `--table=` ; les mots de passe n’entrent jamais dans argv / ps / journaux. La restauration exige `confirm=true`, snapshot automatiquement la base cible (désactivable explicitement) et peut la créer si elle manque ; les restaurations en texte brut sont encapsulées dans BEGIN/COMMIT pour l’atomicité. Les chemins de sauvegarde sont vérifiés lexicalement et contre les liens symboliques, sans fichier partiel en cas d’échec. Niveau de profondeur `production` : cas limites et injection de fautes sont couverts et satisfont les critères de production (critères ①/② de G-20).
 
 ## Compilation et vérification
 

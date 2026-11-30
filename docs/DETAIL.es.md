@@ -14,7 +14,7 @@ La prioridad de configuración es `config.json` > entorno > valores de código; 
 
 ## Límite de seguridad
 
-Superficie de inyección shell cero: pg_dump / pg_restore / psql usan argv fijo, los nombres de base solo como argumento posicional y los de tabla solo vía `--table=`; las contraseñas nunca entran en argv / ps / registros. Restaurar exige `confirm=true`, hace snapshot automático de la base destino (desactivable explícitamente) y puede crearla si falta; las restauraciones en texto plano se envuelven en BEGIN/COMMIT para garantizar atomicidad. Las rutas de copia se validan léxicamente y contra enlaces simbólicos, sin dejar archivos parciales si falla. Nivel de profundidad `basic`: casos límite e inyección de fallos se posponen a v1.1.
+Superficie de inyección shell cero: pg_dump / pg_restore / psql usan argv fijo, los nombres de base solo como argumento posicional y los de tabla solo vía `--table=`; las contraseñas nunca entran en argv / ps / registros. Restaurar exige `confirm=true`, hace snapshot automático de la base destino (desactivable explícitamente) y puede crearla si falta; las restauraciones en texto plano se envuelven en BEGIN/COMMIT para garantizar atomicidad. Las rutas de copia se validan léxicamente y contra enlaces simbólicos, sin dejar archivos parciales si falla. Nivel de profundidad `production`: casos límite e inyección de fallos están cubiertos y cumplen los criterios de producción (criterios ①/② de G-20).
 
 ## Compilación y verificación
 

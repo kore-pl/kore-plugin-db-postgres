@@ -14,7 +14,7 @@ Config precedence is `config.json` > environment > code defaults; passwords trav
 
 ## Security boundary
 
-Zero shell injection surface: pg_dump / pg_restore / psql all use fixed argv, database names only as positional arguments and table names only via `--table=`; passwords never enter argv / ps / logs. Restore requires `confirm=true`, auto-snapshots the target database beforehand (can be explicitly disabled) and can optionally create a missing target; plain-text restores are wrapped in BEGIN/COMMIT for atomicity. Backup paths undergo lexical plus symlink ownership checks and leave no partial files on failure. Depth level `basic`: boundary cases and fault injection are deferred to v1.1.
+Zero shell injection surface: pg_dump / pg_restore / psql all use fixed argv, database names only as positional arguments and table names only via `--table=`; passwords never enter argv / ps / logs. Restore requires `confirm=true`, auto-snapshots the target database beforehand (can be explicitly disabled) and can optionally create a missing target; plain-text restores are wrapped in BEGIN/COMMIT for atomicity. Backup paths undergo lexical plus symlink ownership checks and leave no partial files on failure. Depth level `production`: boundary cases and fault injection are covered and meet the production criteria (G-20 criteria ①/②).
 
 ## Build and verification
 

@@ -14,7 +14,7 @@ Die Konfigurationsreihenfolge ist `config.json` > Umgebung > Code-Defaults; Pass
 
 ## Sicherheitsgrenze
 
-Keine Shell-Injektionsfläche: pg_dump / pg_restore / psql verwenden festes argv, Datenbanknamen nur als Positionsargument und Tabellennamen nur über `--table=`; Passwörter gelangen nie in argv / ps / Logs. Restore erfordert `confirm=true`, erstellt vorher automatisch einen Snapshot der Zieldatenbank (explizit abschaltbar) und kann eine fehlende Zielbank optional anlegen; Klartext-Restores werden in BEGIN/COMMIT für Atomarität eingeschlossen. Backup-Pfade werden lexikalisch und gegen Symlinks geprüft und hinterlassen bei Fehlern keine Teildateien. Tiefe `basic`: Grenzfälle und Fehlerinjektion auf v1.1 verschoben.
+Keine Shell-Injektionsfläche: pg_dump / pg_restore / psql verwenden festes argv, Datenbanknamen nur als Positionsargument und Tabellennamen nur über `--table=`; Passwörter gelangen nie in argv / ps / Logs. Restore erfordert `confirm=true`, erstellt vorher automatisch einen Snapshot der Zieldatenbank (explizit abschaltbar) und kann eine fehlende Zielbank optional anlegen; Klartext-Restores werden in BEGIN/COMMIT für Atomarität eingeschlossen. Backup-Pfade werden lexikalisch und gegen Symlinks geprüft und hinterlassen bei Fehlern keine Teildateien. Tiefe `production`: Grenzfälle und Fehlerinjektion sind abgedeckt und erfüllen die Produktionskriterien (G-20-Kriterien ①/②).
 
 ## Build und Verifizierung
 
