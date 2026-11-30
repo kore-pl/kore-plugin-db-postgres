@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 (2026-11-30)
+
+- test(boundary): 新增 `tests/boundary/` 五个文件（公共夹具 + 异常输入 / 权限 / 资源耗尽 / 并发四类边界），
+  覆盖方法名域与 params 形状、只读 SQL 白名单（多语句 / WITH 藏写 / SELECT INTO / 加锁读 / 副作用函数 /
+  反斜杠元命令 / COPY PROGRAM）、写入两级确认（data 与 ddl 分级、confirm_text 短语）、标识符 1..63 字节、
+  query/exec 行数上限、镜像口令 1024 字节、grant 权限白名单与 8 项上限、系统库与保留角色保护、
+  无 system:admin 时写方法全量 E_UNAUTHORIZED；含 `t.Parallel`、`go func`、`sync.WaitGroup` 并发证据。
+- chore(depth_level): `basic` → `production`，补齐 G-20 判据①要求的边界用例（fault 已达标）。
+- chore(release): 版本 bump 0.6.0 → 0.6.1（仅测试与深度等级，patch）。
+
 ## 0.6.0 (2026-11-27)
 
 - feat: **补齐业务库选库能力**（此前 `defaultDatabase=postgres` 让所有 query/exec 固定在维护库，

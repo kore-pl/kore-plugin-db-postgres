@@ -1,10 +1,10 @@
 {
   "id": "db-postgres",
   "name": "PostgreSQL 管理插件",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "protocol": "kore.plugin.v1",
   "lifecycle": "lazy",
-  "depth_level": "basic",
+  "depth_level": "production",
   "entry": "bin/db-postgres",
   "capabilities": [
     "system:admin"
@@ -44,5 +44,5 @@
   "scenario_tags": [
     "data"
   ],
-  "size_bytes": 1676869
+  "size_bytes": 1676873
 }
