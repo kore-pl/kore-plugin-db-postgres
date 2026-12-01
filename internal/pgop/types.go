@@ -124,6 +124,16 @@ type Executor interface {
 	// Backup / Restore 是备份与恢复的执行面（pg_dump / pg_restore / psql）。
 	Backup(instance InstanceConfig, spec BackupSpec) (BackupData, error)
 	Restore(instance InstanceConfig, spec RestoreSpec) error
+
+	// 0.7.0 表操作：只读方法走 Query，DDL 由 Client 内部按白名单构造并走 stdin，
+	// 这里扩展显式方法只为让测试替身无需理解 psql 细节，同时保持接口签名稳定。
+	//
+	// database 必须一路带到执行面：PostgreSQL 没有跨库限定名，索引属于**库内**对象，
+	// 连错库执行 CREATE INDEX 会得到 `relation ... does not exist`（r194 真机抓到）。
+	Explain(instance InstanceConfig, sql, database string, analyze bool, limit int) (ExplainResult, error)
+	CreateIndex(instance InstanceConfig, database, schema, table, name string, columns []string, unique bool, method string) error
+	DropIndex(instance InstanceConfig, database, schema, name string) error
+	SetSlowlogConfig(instance InstanceConfig, database string, minDurationMS int64) error
 }
 
 // InstancesResult 是 db-postgres.instances 的结构化结果。

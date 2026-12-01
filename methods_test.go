@@ -316,6 +316,19 @@ func TestInfoMethodCapabilities(t *testing.T) {
 		"db-postgres.dropUser":       "system:admin",
 		"db-postgres.grant":          "system:admin",
 		"db-postgres.changePassword": "system:admin",
+
+		"db-postgres.tables":         "system:read",
+		"db-postgres.tableRows":      "system:read",
+		"db-postgres.insertRow":      "system:admin",
+		"db-postgres.updateRow":      "system:admin",
+		"db-postgres.deleteRow":      "system:admin",
+		"db-postgres.describeTable":  "system:read",
+		"db-postgres.indexes":        "system:read",
+		"db-postgres.createIndex":    "system:admin",
+		"db-postgres.dropIndex":      "system:admin",
+		"db-postgres.explain":        "system:read",
+		"db-postgres.slowlogConfig":  "system:admin",
+		"db-postgres.slowlogEntries": "system:read",
 	}
 	if len(manifest.MethodCapabilities) != len(want) {
 		t.Fatalf("method_capabilities 条数=%d，期望 %d: %v", len(manifest.MethodCapabilities), len(want), manifest.MethodCapabilities)

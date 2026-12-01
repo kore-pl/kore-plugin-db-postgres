@@ -64,6 +64,22 @@ func (f faultExecutor) Restore(pgop.InstanceConfig, pgop.RestoreSpec) error {
 	return pgop.NewFaultError(f.kind, "restore 执行面故障")
 }
 
+func (f faultExecutor) Explain(pgop.InstanceConfig, string, string, bool, int) (pgop.ExplainResult, error) {
+	return pgop.ExplainResult{}, pgop.NewFaultError(f.kind, "explain 执行面故障")
+}
+
+func (f faultExecutor) CreateIndex(pgop.InstanceConfig, string, string, string, string, []string, bool, string) error {
+	return pgop.NewFaultError(f.kind, "createIndex 执行面故障")
+}
+
+func (f faultExecutor) DropIndex(pgop.InstanceConfig, string, string, string) error {
+	return pgop.NewFaultError(f.kind, "dropIndex 执行面故障")
+}
+
+func (f faultExecutor) SetSlowlogConfig(pgop.InstanceConfig, string, int64) error {
+	return pgop.NewFaultError(f.kind, "slowlogConfig 执行面故障")
+}
+
 // assertFault 对十二个真实方法断言同一类故障的协议码与关键词。
 func assertFault(t *testing.T, kind pgop.FaultKind, wantCode, wantHint string) {
 	t.Helper()

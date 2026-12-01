@@ -130,6 +130,26 @@ func (f *fakeExecutor) Restore(instance pgop.InstanceConfig, spec pgop.RestoreSp
 	return nil
 }
 
+func (f *fakeExecutor) Explain(instance pgop.InstanceConfig, sql, database string, analyze bool, limit int) (pgop.ExplainResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.queryCalls++
+	f.queryLimits = append(f.queryLimits, limit)
+	return pgop.ExplainResult{Plan: []string{"QUERY PLAN"}, Analyze: analyze, Count: 1}, nil
+}
+
+func (f *fakeExecutor) CreateIndex(instance pgop.InstanceConfig, database, schema, table, name string, columns []string, unique bool, method string) error {
+	return nil
+}
+
+func (f *fakeExecutor) DropIndex(instance pgop.InstanceConfig, database, schema, name string) error {
+	return nil
+}
+
+func (f *fakeExecutor) SetSlowlogConfig(instance pgop.InstanceConfig, database string, minDurationMS int64) error {
+	return nil
+}
+
 // snapshot 是加锁读取的计数快照，避免用例里分散加锁。
 func (f *fakeExecutor) snapshot() (query, exec int) {
 	f.mu.Lock()

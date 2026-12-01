@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.7.0 (2026-12-01)
+
+- fix(tableops): 收口前 owner（task-194）未提交实现的 7 处真实缺陷，均先用真实
+  PostgreSQL 16 复现再修，并逐条补回归：
+  - `createIndex`/`dropIndex` 固定连维护库 `postgres`，对业务库建索引报
+    `relation ... does not exist`（跨库 DDL）；改为把调用方 `database` 一路带到执行面，并要求显式 schema。
+  - 三种行写操作的 `affected` 恒为 0：psql 在 `--csv` 下对无 `RETURNING` 的 DML 不产生输出行，
+    旧实现读 `RowCount` 永远是 0；改为 `<dml> RETURNING 1` 的 CTE + `count(*)` 精确计数。
+  - 全 `is_null` 的 INSERT 生成 `EXECUTE kore_stmt()`（空括号是 syntax error）；零参数改为 `EXECUTE kore_stmt`。
+  - `describeTable` 的 `columns` 恒为空：psql 把 boolean 渲染成 `t`/`f`，反序列化进 Go `bool` 失败后
+    整行被 `continue` 静默丢弃；改为 SQL 侧 `::text` + 显式 `t/f/true/false` 解析，解析失败报错不静默。
+  - `describeTable` 的外键目标错取本表：`foreign_schema`/`foreign_table` 用了本表别名，
+    实测 `ord2_cid_fkey` 返回 `ord2`（应为 `customers`）；改用 `fcl`/`fns` 别名。
+  - `slowlogConfig.current_ms` 丢单位：`'2min'` 解析成 2、`'1h'` 解析成 1；改为按 PG 时间单位表换算。
+  - `tableRows` 的 `page`/`page_size` 默认值从未生效（`_ = defaultSize` 死代码），省略即报错；
+    改为 0 表示省略走默认值（与 db-mysql 同口径），仅真正越界才拒绝。
+- test(e2e): 新增 `tests/e2e/tableops_e2e_test.go` 真机全链路（建临时库 → 建表 → insertRow →
+  tableRows 分页/where → updateRow 回读 → createIndex → explain 真实计划 → dropIndex → deleteRow → 导出），
+  以及 7 处缺陷各自的单元回归（含变异验证：回退修复后断言必红）。
+- test(fault): 真实故障套件 12 项在 `KORE_REAL_FAULT=1` 下全部真跑通过（0 skip）。
+
+
+- feat(tableops): 补齐 P0-1/2/3/5 后端能力，新增 12 个方法：`tables`（显式/多 schema）、
+  `tableRows`（结构化 where/order + page/page_size + count）、`insertRow`/`updateRow`/`deleteRow`
+  （按主键参数化 DML）、`describeTable`、`indexes`、`createIndex`/`dropIndex`、
+  `explain`（仅 SELECT/EXPLAIN/WITH 前缀）、`slowlogConfig`/`slowlogEntries`（pg_stat_statements 可用状态 + ms 单位）。
+- security: 标识符白名单 + quoteIdentifier 双防线；pg_catalog / information_schema / pg_* 系统 schema 禁写；
+  where/order 结构化表达（不接受裸 SQL 片段）；值全部走 `$n` 参数化 PREPARE/EXECUTE；分页上限 500/100。
+- auth: 所有新增写方法要求 `system:admin` + `confirm=true` + `audit_note`；DDL 额外要求 `confirm_text`
+  短语；`info.json` 新增 `methods` 完整清单与 `method_capabilities` 分级。
+- chore(release): 版本 bump 0.6.1 → 0.7.0（新增能力，minor）；README / manifest / dist 同步。
+
 ## 0.6.1 (2026-11-30)
 
 - test(boundary): 新增 `tests/boundary/` 五个文件（公共夹具 + 异常输入 / 权限 / 资源耗尽 / 并发四类边界），

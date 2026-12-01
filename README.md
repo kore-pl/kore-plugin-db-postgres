@@ -26,8 +26,20 @@ PostgreSQL 管理插件：**真实连接**实例、列库（含大小）、执�
 | `db-postgres.dropUser` | `{instance, user, confirm:true}` | `{dropped, user}`；超级用户 / 保留账号先行拒绝 |
 | `db-postgres.grant` | `{instance, user, database, privileges[], with_grant_option?}` | `{granted, user, database, privileges, with_grant_option}`；权限只放行 `CONNECT` / `CREATE` / `TEMP`（`TEMPORARY`）/ `ALL` |
 | `db-postgres.changePassword` | `{instance, user, password}` | `{changed, user}`；口令只经 psql stdin，不进 argv / 日志 / 响应 |
+| `db-postgres.tables` | `{instance, database?, schema?}` | `{instance, database, schema?, tables:[{schema,name,type,size_bytes,row_estimate}], count, truncated}`；显式 schema，省略时按 `search_path`，多 schema 不过滤 |
+| `db-postgres.tableRows` | `{instance, database?, schema?, table, where?, order?, page?, page_size?}` | `{columns, rows, count, page, page_size, row_count, truncated}`；`where` 为 `{column,op,value}[]`，`order` 为 `{column,direction}[]` |
+| `db-postgres.insertRow` | `{instance, database?, schema, table, values[{column,value,is_null?}], confirm:true, audit_note}` | `{operation, affected, committed, audit_note?}`；参数化 INSERT |
+| `db-postgres.updateRow` | `{instance, database?, schema, table, values[{column,value,is_null?}], primary_key, key_value, confirm:true, audit_note}` | `{operation, affected, committed, audit_note?}`；按主键参数化 UPDATE |
+| `db-postgres.deleteRow` | `{instance, database?, schema, table, primary_key, key_value, confirm:true, audit_note}` | `{operation, affected, committed, audit_note?}`；按主键参数化 DELETE |
+| `db-postgres.describeTable` | `{instance, database?, schema?, table}` | `{columns:[{name,data_type,udt_name,nullable,default,ordinal_position}], constraints:[...]}` |
+| `db-postgres.indexes` | `{instance, database?, schema?, table?}` | `{indexes:[{schema,table,name,unique,primary,method,columns,definition}], count}` |
+| `db-postgres.createIndex` | `{instance, database?, schema, table, name, columns[], unique?, method?, confirm:true, confirm_text, audit_note}` | `{operation, executed, audit_note?}`；DDL 需手打 `CREATE INDEX` / `CREATE UNIQUE INDEX` |
+| `db-postgres.dropIndex` | `{instance, database?, schema, name, confirm:true, confirm_text, audit_note}` | `{operation, executed, audit_note?}`；DDL 需手打 `DROP INDEX` |
+| `db-postgres.explain` | `{instance, database?, sql, analyze?, limit?}` | `{instance, database, plan[], analyze, count}`；只接受 SELECT/EXPLAIN/WITH 前缀 |
+| `db-postgres.slowlogConfig` | `{instance, database?, min_duration_ms?, confirm?, confirm_text?, audit_note?}` | `{available, setting, unit:"ms", current_ms, changed, hint}`；写需 system:admin |
+| `db-postgres.slowlogEntries` | `{instance, database?, min_ms?, limit?}` | `{available, unit:"ms", entries[], count, hint}`；pg_stat_statements 不可用时返回空态 |
 
-写方法（`createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` + `config.set`）要求插件自身声明 `system:admin`，内核按 `method_capabilities` 先授权；删除类方法必须显式 `confirm=true`。
+写方法（`createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` / `insertRow` / `updateRow` / `deleteRow` / `createIndex` / `dropIndex` / `slowlogConfig` + `config.set`）要求插件自身声明 `system:admin`，内核按 `method_capabilities` 先授权；删除/DDL 类方法必须显式 `confirm=true`，DDL 另需 `confirm_text` 短语。新增写方法还要求显式非系统 schema 与 `audit_note`。
 
 要点：
 
@@ -145,7 +157,7 @@ make build && make dist
 - **行为准则**：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 - **兼容性**：`protocol: kore.plugin.v1` · `requires_kore: >=0.1.0 <0.2.0` · `lifecycle: lazy` · 深度等级 `production`。
 - **验证方式**：本地 `make check` 优先（GitHub CI 只手动触发，Gitea CI 按版本 tag 触发；发布前 `make dist` 连跑两次核对 sha 一致）。
-- **发布产物**：`make dist` → `dist/db-postgres-0.6.1.tar.gz` + `.sha256`（位级可复现，连跑两次 sha 相同）。
+- **发布产物**：`make dist` → `dist/db-postgres-0.7.0.tar.gz` + `.sha256`（位级可复现，连跑两次 sha 相同）。
 - **相关仓库**：[索引 kore-plugins](https://github.com/kore-pl/kore-plugins) · [协议文档](https://github.com/kore-pl/kore/blob/main/docs/PLUGIN-PROTOCOL.md) · [SDK 指南](https://github.com/kore-pl/kore/blob/main/docs/PLUGIN-SDK.md)
 
 <!-- oss:end -->

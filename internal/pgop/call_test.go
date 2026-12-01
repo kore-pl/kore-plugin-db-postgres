@@ -43,6 +43,14 @@ type fakeExec struct {
 	backupErr   error
 	restoreErr  error
 	backupCalls int
+
+	// 0.7.0 表操作替身：记录 DDL/配置写调用，Explain 复用 query 预设。
+	createIndexCalls int
+	dropIndexCalls   int
+	slowCfgCalls     int
+	// createIndexDB / dropIndexDB 记录 DDL 实际连到哪个库（跨库 DDL 回归的唯一证据）。
+	createIndexDB string
+	dropIndexDB   string
 }
 
 func (f *fakeExec) Instances(instances []InstanceConfig) ([]InstanceStatus, error) {
@@ -118,6 +126,35 @@ func (f *fakeExec) Backup(instance InstanceConfig, spec BackupSpec) (BackupData,
 func (f *fakeExec) Restore(instance InstanceConfig, spec RestoreSpec) error {
 	f.restoreSpec = spec
 	return f.restoreErr
+}
+
+// Explain 复用 Query 预设（测试主要断言 SQL 与调用参数，计划文本可为空）。
+func (f *fakeExec) Explain(instance InstanceConfig, sql, database string, analyze bool, limit int) (ExplainResult, error) {
+	f.gotSQL, f.gotDB, f.gotLimit = sql, database, limit
+	if f.err != nil {
+		return ExplainResult{}, f.err
+	}
+	return ExplainResult{Plan: []string{"QUERY PLAN"}, Analyze: analyze, Count: 1}, nil
+}
+
+func (f *fakeExec) CreateIndex(instance InstanceConfig, database, schema, table, name string, columns []string, unique bool, method string) error {
+	f.createIndexCalls++
+	f.createIndexDB = database
+	f.gotAdmin = append(f.gotAdmin, "createIndex:"+database+":"+schema+"."+name)
+	return f.err
+}
+
+func (f *fakeExec) DropIndex(instance InstanceConfig, database, schema, name string) error {
+	f.dropIndexCalls++
+	f.dropIndexDB = database
+	f.gotAdmin = append(f.gotAdmin, "dropIndex:"+database+":"+schema+"."+name)
+	return f.err
+}
+
+func (f *fakeExec) SetSlowlogConfig(instance InstanceConfig, database string, minDurationMS int64) error {
+	f.slowCfgCalls++
+	f.gotAdmin = append(f.gotAdmin, "slowlogConfig:"+database+":"+fmt.Sprintf("%d", minDurationMS))
+	return f.err
 }
 
 // TestCallInstances 实例探测结果结构化：单实例失败不抹掉其它实例。
@@ -441,9 +478,11 @@ func TestCallUnknown(t *testing.T) {
 	}
 }
 
-// TestBusinessVerb 方法名归一化：只接受 db-postgres.<4 个动词>。
+// TestBusinessVerb 方法名归一化：新增 12 个动词必须可被 businessVerb 识别。
 func TestBusinessVerb(t *testing.T) {
-	for _, verb := range []string{"instances", "databases", "query", "exec", "status"} {
+	for _, verb := range []string{"instances", "databases", "query", "exec", "status",
+		"tables", "tableRows", "insertRow", "updateRow", "deleteRow", "describeTable",
+		"indexes", "createIndex", "dropIndex", "explain", "slowlogConfig", "slowlogEntries"} {
 		got, ok := businessVerb("db-postgres." + verb)
 		if !ok || got != verb {
 			t.Fatalf("businessVerb(%q)=(%q,%v)", verb, got, ok)

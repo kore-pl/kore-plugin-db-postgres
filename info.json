@@ -1,7 +1,7 @@
 {
   "id": "db-postgres",
   "name": "PostgreSQL 管理插件",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "protocol": "kore.plugin.v1",
   "lifecycle": "lazy",
   "depth_level": "production",
@@ -28,8 +28,53 @@
     "db-postgres.restore": "system:admin",
     "db-postgres.backupList": "system:read",
     "db-postgres.backupDelete": "system:admin",
-    "db-postgres.backupDownload": "system:admin"
+    "db-postgres.backupDownload": "system:admin",
+    "db-postgres.tables": "system:read",
+    "db-postgres.tableRows": "system:read",
+    "db-postgres.insertRow": "system:admin",
+    "db-postgres.updateRow": "system:admin",
+    "db-postgres.deleteRow": "system:admin",
+    "db-postgres.describeTable": "system:read",
+    "db-postgres.indexes": "system:read",
+    "db-postgres.createIndex": "system:admin",
+    "db-postgres.dropIndex": "system:admin",
+    "db-postgres.explain": "system:read",
+    "db-postgres.slowlogConfig": "system:admin",
+    "db-postgres.slowlogEntries": "system:read"
   },
+  "methods": [
+    "db-postgres.config.get",
+    "db-postgres.config.set",
+    "db-postgres.instances",
+    "db-postgres.databases",
+    "db-postgres.query",
+    "db-postgres.exec",
+    "db-postgres.status",
+    "db-postgres.slowlog",
+    "db-postgres.createDatabase",
+    "db-postgres.dropDatabase",
+    "db-postgres.createUser",
+    "db-postgres.dropUser",
+    "db-postgres.grant",
+    "db-postgres.changePassword",
+    "db-postgres.backup",
+    "db-postgres.restore",
+    "db-postgres.backupList",
+    "db-postgres.backupDelete",
+    "db-postgres.backupDownload",
+    "db-postgres.tables",
+    "db-postgres.tableRows",
+    "db-postgres.insertRow",
+    "db-postgres.updateRow",
+    "db-postgres.deleteRow",
+    "db-postgres.describeTable",
+    "db-postgres.indexes",
+    "db-postgres.createIndex",
+    "db-postgres.dropIndex",
+    "db-postgres.explain",
+    "db-postgres.slowlogConfig",
+    "db-postgres.slowlogEntries"
+  ],
   "triggers": [],
   "requires_kore": ">=0.1.0 <0.2.0",
   "resources": {
@@ -44,5 +89,5 @@
   "scenario_tags": [
     "data"
   ],
-  "size_bytes": 1676873
+  "size_bytes": 1739750
 }

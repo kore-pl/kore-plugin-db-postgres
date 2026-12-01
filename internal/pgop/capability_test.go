@@ -28,6 +28,19 @@ var capabilityTestExpected = map[string]string{
 	"db-postgres.backupList":     "system:read",
 	"db-postgres.backupDelete":   "system:admin",
 	"db-postgres.backupDownload": "system:admin",
+
+	"db-postgres.tables":         "system:read",
+	"db-postgres.tableRows":      "system:read",
+	"db-postgres.insertRow":      "system:admin",
+	"db-postgres.updateRow":      "system:admin",
+	"db-postgres.deleteRow":      "system:admin",
+	"db-postgres.describeTable":  "system:read",
+	"db-postgres.indexes":        "system:read",
+	"db-postgres.createIndex":    "system:admin",
+	"db-postgres.dropIndex":      "system:admin",
+	"db-postgres.explain":        "system:read",
+	"db-postgres.slowlogConfig":  "system:admin",
+	"db-postgres.slowlogEntries": "system:read",
 }
 
 var capabilityTestPrivileged = map[string]bool{
