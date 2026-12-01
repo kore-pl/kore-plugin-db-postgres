@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.7.1 (2026-12-01)
+
+独立 verifier（[agent:db-e2e-verify]，见 `kore/.agents/verify/db-e2e-verify.md`）在真机上抓到
+0.7.0 的 3 处缺陷，本轮按「先复现 → 再修 → 补回归 → 回退反证」逐条收口。**本版吸收前 owner
+（[agent:dbpg-fix2]）中断时留在工作区、尚未提交的修复实现**，并补齐回归断言与发版。
+
+- fix(indexddl): `createIndex`/`dropIndex` 成功时返回**空帧**（原始响应
+  `{"type":"response","id":"i2","req_id":"r2"}`，无 `result` 无 `error`）。根因是执行面成功时返回
+  `(*OpError)(nil)` 装进 `error` 接口形成类型化 nil，`indexddl.go:42/67` 用 `err != nil` 判断为真 →
+  成功被当失败交给 `classify`，`classify` 又用 `isNilError` 判成 nil 返回 `(nil, nil)`。改为
+  `!isNilError(err)`，与同仓 `admin.go` / `callExec` 同口径；真实错误仍照常映射为协议错误码。
+- fix(indexes): `indexes.primary` **恒为 false**。旧实现用 `strings.Contains(indexdef, "PRIMARY KEY")`
+  判断主键，但 PG 的 `pg_indexes.indexdef` 对主键写作 `CREATE UNIQUE INDEX orders_pkey ON …`，
+  该字符串**从不出现**。改为 JOIN `pg_index` / `pg_class` 直取目录真值 `indisunique` / `indisprimary`
+  （`::text` 后由 `parsePgBool` 显式解析，解析失败报 `E_INTERNAL` 而不是静默当 false），
+  `unique` 同步改用 `indisunique` 而非文本推断。
+- fix(instance): 表操作面（`tables`/`tableRows`/`insertRow`/`updateRow`/`deleteRow`/`describeTable`/
+  `indexes`/`createIndex`/`dropIndex`/`explain`/`slowlogConfig`/`slowlogEntries`）与 `exec` 强制
+  `instance` 必填，而 backup/restore 允许缺省回落 default —— 同一插件两套语义。统一走
+  `resolveInstance`：显式名字优先 → default → 唯一实例 → 多实例才要求显式指定；未知实例名仍是
+  `E_NOTFOUND`，多实例缺省仍是 `E_INVALID`（语义不放松）。
+- test(regress): 新增 `internal/pgop/indexregress_test.go`，用**类型化 nil** 的假执行面复现空帧
+  （`TestIndexDDLTypedNilReturnsResult`）、真错仍失败（`TestIndexDDLRealErrorStillFails`）、
+  `primary` 取目录真值与 SQL 断言（`TestIndexesPrimaryFromCatalog`）、非法布尔值不静默
+  （`TestIndexesBadBoolSurfacesError`）、instance 缺省回落与不放松（`TestTableOpsInstanceDefaultsToDefault`）。
+- test(e2e): `tests/e2e/tableops_e2e_test.go` 原先对 createIndex/dropIndex 只做 `mustOK`（空帧也算过），
+  正是缺陷漏网的原因。新增 `assertIndexChange`（强制 `result.operation` 精确匹配 + `executed:true` +
+  result 非空）、`decodeIndexes`/`assertIndexFlags`（`orders_pkey` unique/primary=true、
+  `idx_orders_name` false/false 两种真值）、以及省略 `instance` 回显 `default` 的用例。
+- test(mutate): 反证已做——回退三处修复后断言逐条变红：`indexddl.go` 回退 → 单测
+  「createIndex 返回空帧（无 result）」+ 真机 E2E STEP6 空帧；`tables.go` 回退 →
+  「orders_pkey primary/unique=false/true」；`exec.go`+`tables.go` 回退 → `E_INVALID: 请填写必填参数 instance`。
+  还原后全绿。
+- test(verify): 真机 `postgres:16`（`kore-pg-test`，15432）E2E 4/4 PASS（backup/restore、只读链路、
+  业务库选库、表操作全链路），fault 默认 7 PASS + 5 门控 SKIP、`KORE_REAL_FAULT=1` 真跑 12/12 PASS。
+
 ## 0.7.0 (2026-12-01)
 
 - fix(tableops): 收口前 owner（task-194）未提交实现的 7 处真实缺陷，均先用真实

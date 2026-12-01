@@ -11,8 +11,13 @@ import (
 // 0.7.0 表操作的方法层：参数校验 → 结构安全 → 执行面调用 → 显式结构化结果。
 // 所有写操作要求 system:admin + confirm=true + 显式非系统 schema；DDL 额外要求 confirm_text。
 
+// normalizeReadTarget 解析表操作读路径的目标（实例 / 库 / schema）。
+//
+// instance 用 resolveInstance 而不是 findInstance：同仓 backup/restore 早就允许省略 instance
+// 并回落 default，表操作却强制必填，同一插件两套语义（r195 契约不一致）。这里统一为
+// 「显式名字优先 → default → 唯一实例 → 多实例才要求显式指定」，与 db-mysql 表操作同口径。
 func normalizeReadTarget(instanceCfg Config, instance, database, schema string) (InstanceConfig, string, string, *pluginapi.Error) {
-	ic, perr := findInstance(instanceCfg, instance)
+	ic, perr := resolveInstance(instanceCfg, instance)
 	if perr != nil {
 		return InstanceConfig{}, "", "", perr
 	}
@@ -27,11 +32,12 @@ func normalizeReadTarget(instanceCfg Config, instance, database, schema string) 
 	return ic, db, schema, nil
 }
 
+// normalizeWriteTarget 解析表操作写路径的目标；instance 语义同 normalizeReadTarget。
 func normalizeWriteTarget(cfg Config, instance, database, schema string) (InstanceConfig, string, string, *pluginapi.Error) {
 	if perr := requireAdmin(cfg); perr != nil {
 		return InstanceConfig{}, "", "", perr
 	}
-	ic, perr := findInstance(cfg, instance)
+	ic, perr := resolveInstance(cfg, instance)
 	if perr != nil {
 		return InstanceConfig{}, "", "", perr
 	}
@@ -336,6 +342,13 @@ func callDescribeTable(raw json.RawMessage, cfg Config, exec Executor) (json.Raw
 }
 
 // callIndexes 读取索引元数据（显式 schema，多 schema 可用）。
+//
+// unique / primary 必须取**目录真值**（pg_index.indisunique / pg_index.indisprimary），
+// 不能从 indexdef 文本里找 "PRIMARY KEY"：PG 的主键索引写作
+// `CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)`，该字符串**从不出现**，
+// 旧实现因此让 primary 恒为 false（r195 真机：目录直查 indisprimary=t，插件给 false）。
+// psql 在 --csv 下把 boolean 渲染成 t/f，故::text 取出后由 parsePgBool 显式解析，
+// 解析失败返回 E_INTERNAL 而不是静默当成 false（同 describeTable 的口径）。
 func callIndexes(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessage, *pluginapi.Error) {
 	var p indexesParams
 	if perr := decodeParams(raw, &p); perr != nil {
@@ -350,15 +363,19 @@ func callIndexes(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessag
 			return nil, invalid(err.Error())
 		}
 	}
-	sql := "SELECT schemaname::text AS schema, tablename::text AS table, indexname::text AS name, " +
-		"COALESCE(indexdef, '')::text AS definition FROM pg_indexes WHERE schemaname NOT LIKE 'pg_%' AND schemaname <> 'information_schema'"
+	sql := "SELECT n.nspname::text AS schema, t.relname::text AS table, c.relname::text AS name, " +
+		"i.indisunique::text AS is_unique, i.indisprimary::text AS is_primary, " +
+		"COALESCE(pg_get_indexdef(c.oid), '')::text AS definition " +
+		"FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid " +
+		"JOIN pg_class t ON t.oid = i.indrelid JOIN pg_namespace n ON n.oid = c.relnamespace " +
+		"WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'"
 	if schema != "" {
-		sql += " AND schemaname = " + quoteLiteral(schema)
+		sql += " AND n.nspname = " + quoteLiteral(schema)
 	}
 	if p.Table != "" {
-		sql += " AND tablename = " + quoteLiteral(p.Table)
+		sql += " AND t.relname = " + quoteLiteral(p.Table)
 	}
-	sql += " ORDER BY schemaname, tablename, indexname LIMIT " + fmt.Sprintf("%d", maxTablesPageSize+1)
+	sql += " ORDER BY n.nspname, t.relname, c.relname LIMIT " + fmt.Sprintf("%d", maxTablesPageSize+1)
 	result, err := exec.Query(ic, sql, db, maxTablesPageSize+1)
 	if err != nil {
 		return nil, classify(err)
@@ -369,15 +386,24 @@ func callIndexes(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessag
 			Schema     string `json:"schema"`
 			Table      string `json:"table"`
 			Name       string `json:"name"`
+			IsUnique   string `json:"is_unique"`
+			IsPrimary  string `json:"is_primary"`
 			Definition string `json:"definition"`
 		}
 		if err := json.Unmarshal(row, &item); err != nil || item.Name == "" {
 			continue
 		}
-		upper := strings.ToUpper(item.Definition)
+		unique, err := parsePgBool(item.IsUnique)
+		if err != nil {
+			return nil, internalErr("解析索引 unique 失败: " + err.Error())
+		}
+		primary, err := parsePgBool(item.IsPrimary)
+		if err != nil {
+			return nil, internalErr("解析索引 primary 失败: " + err.Error())
+		}
 		indexes = append(indexes, IndexInfo{
 			Schema: item.Schema, Table: item.Table, Name: item.Name,
-			Unique: strings.Contains(upper, "UNIQUE "), Primary: strings.Contains(upper, "PRIMARY KEY"),
+			Unique: unique, Primary: primary,
 			Method: indexMethodFromDefinition(item.Definition), Columns: indexColumnsFromDefinition(item.Definition),
 			Definition: item.Definition,
 		})

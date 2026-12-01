@@ -39,7 +39,11 @@ func callCreateIndex(raw json.RawMessage, cfg Config, exec Executor) (json.RawMe
 	if perr := requireDDLConfirm(p.Confirm, p.ConfirmText, expected, p.AuditNote); perr != nil {
 		return nil, perr
 	}
-	if err := exec.CreateIndex(ic, db, schema, p.Table, p.Name, p.Columns, p.Unique, method); err != nil {
+	// 必须用 !isNilError 而不是 err != nil：执行面的 *OpError 成功时是 (*OpError)(nil)，
+	// 装进 error 接口后 err != nil 为真（类型化 nil），会把成功当失败交给 classify；
+	// classify 又把类型化 nil 判成 nil 返回 (nil, nil)，调用方拿到**既无 result 也无 error 的空帧**
+	// （r195 真机原始响应 {"type":"response","id":"i2","req_id":"r2"}）。同仓 admin.go/callExec 均用 !isNilError。
+	if err := exec.CreateIndex(ic, db, schema, p.Table, p.Name, p.Columns, p.Unique, method); !isNilError(err) {
 		return nil, classify(err)
 	}
 	return encode(IndexChangeResult{
@@ -64,7 +68,8 @@ func callDropIndex(raw json.RawMessage, cfg Config, exec Executor) (json.RawMess
 	if perr := requireDDLConfirm(p.Confirm, p.ConfirmText, "DROP INDEX", p.AuditNote); perr != nil {
 		return nil, perr
 	}
-	if err := exec.DropIndex(ic, db, schema, p.Name); err != nil {
+	// 同 callCreateIndex：类型化 nil 会产出空帧，必须用 !isNilError 判定。
+	if err := exec.DropIndex(ic, db, schema, p.Name); !isNilError(err) {
 		return nil, classify(err)
 	}
 	return encode(IndexChangeResult{

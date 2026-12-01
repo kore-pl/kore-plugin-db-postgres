@@ -209,10 +209,12 @@ func TestRealTableOps(t *testing.T) {
 	}
 
 	// ── 6. createIndex：建在目标库（跨库会 relation does not exist）──
+	// 断言 result 内容而不只是「没报错」：r195 的缺陷正是 mustOK 全过、result 却是空帧。
 	result, perr = call(t, conn, "db-postgres.createIndex",
 		`{"instance":"default","database":"`+tableOpsDB+`","schema":"public","table":"orders","name":"idx_orders_name",`+
 			`"columns":["name"],"confirm":true,"confirm_text":"CREATE INDEX","audit_note":"r194 e2e 建索引"}`)
 	mustOK(t, "STEP6 db-postgres.createIndex", result, perr)
+	assertIndexChange(t, "STEP6 createIndex result", result, "create_index")
 
 	// indexes 必须能看到它。
 	result, perr = call(t, conn, "db-postgres.indexes",
@@ -221,6 +223,11 @@ func TestRealTableOps(t *testing.T) {
 	if !strings.Contains(string(result), "idx_orders_name") {
 		t.Fatalf("indexes 未列出新建的 idx_orders_name（DDL 可能打到了别的库）: %s", result)
 	}
+	// 真值断言：主键索引 primary=true，新建的普通索引 primary=false。
+	// 旧实现用 indexdef 文本找 "PRIMARY KEY"（该串从不出现），恒为 false。
+	indexList := decodeIndexes(t, "STEP6b indexes", result)
+	assertIndexFlags(t, "STEP6b", indexList, "orders_pkey", true, true)
+	assertIndexFlags(t, "STEP6b", indexList, "idx_orders_name", false, false)
 
 	// ── 7. explain：返回真实计划行 ──
 	result, perr = call(t, conn, "db-postgres.explain",
@@ -242,16 +249,20 @@ func TestRealTableOps(t *testing.T) {
 	}
 
 	// ── 8. dropIndex：删完 indexes 里就没了 ──
+	// 同样断言 result 内容：dropIndex 在 r195 也是空帧。
 	result, perr = call(t, conn, "db-postgres.dropIndex",
 		`{"instance":"default","database":"`+tableOpsDB+`","schema":"public","name":"idx_orders_name",`+
 			`"confirm":true,"confirm_text":"DROP INDEX","audit_note":"r194 e2e 删索引"}`)
 	mustOK(t, "STEP8 db-postgres.dropIndex", result, perr)
+	assertIndexChange(t, "STEP8 dropIndex result", result, "drop_index")
 	result, perr = call(t, conn, "db-postgres.indexes",
 		`{"instance":"default","database":"`+tableOpsDB+`","schema":"public","table":"orders"}`)
 	mustOK(t, "STEP8b 回读索引", result, perr)
 	if strings.Contains(string(result), "idx_orders_name") {
 		t.Fatalf("dropIndex 后索引仍在: %s", result)
 	}
+	// 删除后主键索引仍在且 primary 仍为 true（不会被误判成普通索引）。
+	assertIndexFlags(t, "STEP8b", decodeIndexes(t, "STEP8b indexes", result), "orders_pkey", true, true)
 
 	// ── 9. deleteRow：删一行后 count 变 2 ──
 	result, perr = call(t, conn, "db-postgres.deleteRow",
@@ -285,6 +296,22 @@ func TestRealTableOps(t *testing.T) {
 	if !strings.Contains(string(result), "null") {
 		t.Fatalf("导出未保留 NULL 语义（note 列应为 null）: %s", result)
 	}
+
+	// ── 11. instance 缺省回落 default（与 backup/restore 同口径）──
+	// r195 契约不一致：表操作方法强制 instance，backup 允许省略。统一后省略也必须可用，
+	// 且回显的 instance 就是 default（证明落到的是 default 而非别的实例）。
+	result, perr = call(t, conn, "db-postgres.indexes",
+		`{"database":"`+tableOpsDB+`","schema":"public","table":"orders"}`)
+	mustOK(t, "STEP11 indexes 省略 instance", result, perr)
+	var omitted struct {
+		Instance string `json:"instance"`
+	}
+	if err := json.Unmarshal(result, &omitted); err != nil {
+		t.Fatalf("解析 STEP11: %v（%s）", err, result)
+	}
+	if omitted.Instance != "default" {
+		t.Fatalf("省略 instance 时回显 instance=%q，期望 default: %s", omitted.Instance, result)
+	}
 }
 
 // hasTable 判断 tables 结果里是否含指定 schema.name。
@@ -299,6 +326,80 @@ func hasTable(items []struct {
 		}
 	}
 	return false
+}
+
+// assertIndexChange 断言索引 DDL 的 result **内容**，而不只是「调用没报错」。
+//
+// r195 真机缺陷：createIndex/dropIndex 返回 {"type":"response","id":"i2","req_id":"r2"}
+// ——无 result 无 error，而当时的 e2e 只 mustOK 就放行（mustOK 收到 nil/nil 视为成功）。
+// 这里强制：result 非空、operation 精确匹配、executed 为 true，三者缺一即失败。
+func assertIndexChange(t *testing.T, label string, result json.RawMessage, wantOperation string) {
+	t.Helper()
+	if len(result) == 0 {
+		t.Fatalf("%s 返回空帧（无 result）——调用方无法区分成功与未执行", label)
+	}
+	var parsed struct {
+		Operation string `json:"operation"`
+		Executed  *bool  `json:"executed"`
+	}
+	if err := json.Unmarshal(result, &parsed); err != nil {
+		t.Fatalf("%s 解析失败: %v（%s）", label, err, result)
+	}
+	if parsed.Operation != wantOperation {
+		t.Fatalf("%s operation=%q，期望 %q（%s）", label, parsed.Operation, wantOperation, result)
+	}
+	if parsed.Executed == nil {
+		t.Fatalf("%s 缺少 executed 字段（README 承诺 {operation, executed}）: %s", label, result)
+	}
+	if !*parsed.Executed {
+		t.Fatalf("%s executed=false，期望 true: %s", label, result)
+	}
+}
+
+// decodeIndexes 解析 indexes 结果。
+func decodeIndexes(t *testing.T, label string, raw json.RawMessage) []struct {
+	Name    string `json:"name"`
+	Unique  bool   `json:"unique"`
+	Primary bool   `json:"primary"`
+} {
+	t.Helper()
+	var parsed struct {
+		Indexes []struct {
+			Name    string `json:"name"`
+			Unique  bool   `json:"unique"`
+			Primary bool   `json:"primary"`
+		} `json:"indexes"`
+	}
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		t.Fatalf("%s 解析失败: %v（%s）", label, err, raw)
+	}
+	if len(parsed.Indexes) == 0 {
+		t.Fatalf("%s 索引列表为空: %s", label, raw)
+	}
+	return parsed.Indexes
+}
+
+// assertIndexFlags 断言指定索引的 unique/primary 真值。
+//
+// 真值来源是 pg_index.indisprimary（容器内 psql 直查可复核），不是 indexdef 文本：
+// PG 的主键索引写作 CREATE UNIQUE INDEX orders_pkey …，从不含 "PRIMARY KEY" 字样。
+func assertIndexFlags(t *testing.T, label string, indexes []struct {
+	Name    string `json:"name"`
+	Unique  bool   `json:"unique"`
+	Primary bool   `json:"primary"`
+}, name string, wantUnique, wantPrimary bool) {
+	t.Helper()
+	for _, item := range indexes {
+		if item.Name != name {
+			continue
+		}
+		if item.Unique != wantUnique || item.Primary != wantPrimary {
+			t.Fatalf("%s 索引 %s unique/primary=%v/%v，期望 %v/%v",
+				label, name, item.Unique, item.Primary, wantUnique, wantPrimary)
+		}
+		return
+	}
+	t.Fatalf("%s 未找到索引 %s", label, name)
 }
 
 // seedTableOpsDatabase 建一个干净的临时库 + orders 表（含 NULL 列与外键，覆盖两类边界）。

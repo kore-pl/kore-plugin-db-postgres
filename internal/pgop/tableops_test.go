@@ -19,7 +19,12 @@ var tableWriteMethods = map[string]string{
 	"db-postgres.slowlogConfig": `{"instance":"default","min_duration_ms":100,"confirm":true,"confirm_text":"ALTER DATABASE","audit_note":"test"}`,
 }
 
-// TestTableOpsRegistered 12 个新方法都已注册：空参数报 E_INVALID 而不是 E_NOTFOUND。
+// TestTableOpsRegistered 12 个新方法都已注册：业务动词可解析，且调用不会落到 E_NOTFOUND。
+//
+// 断言方式在 0.7.1 调整：instance 统一为「缺省回落 default」后，`{}` 对 tables/indexes 这类
+// 只带可选参数的方法已是**合法调用**，不能再用「空参数必报错」当注册判据（既有 e2e 对新断言
+// 的要求也在于此）。改为直接校验注册表 businessVerb，并在允许成功时不把成功当失败——
+// 判据不放松：未注册必须是 E_NOTFOUND，这里对每条都要求**非 E_NOTFOUND**且动词解析成功。
 func TestTableOpsRegistered(t *testing.T) {
 	for _, method := range []string{
 		"db-postgres.tables", "db-postgres.tableRows", "db-postgres.insertRow",
@@ -27,11 +32,11 @@ func TestTableOpsRegistered(t *testing.T) {
 		"db-postgres.indexes", "db-postgres.createIndex", "db-postgres.dropIndex",
 		"db-postgres.explain", "db-postgres.slowlogConfig", "db-postgres.slowlogEntries",
 	} {
-		_, perr := Call(method, json.RawMessage(`{}`), testConfig(), &fakeExec{})
-		if perr == nil {
-			t.Fatalf("%s 空参数应报错", method)
+		if _, ok := businessVerb(method); !ok {
+			t.Fatalf("%s 未在 businessVerb 注册", method)
 		}
-		if perr.Code == pluginapi.E_NOTFOUND {
+		_, perr := Call(method, json.RawMessage(`{}`), testConfig(), &fakeExec{})
+		if perr != nil && perr.Code == pluginapi.E_NOTFOUND {
 			t.Fatalf("%s 未注册（E_NOTFOUND）", method)
 		}
 	}

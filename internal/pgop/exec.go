@@ -32,7 +32,9 @@ func callExec(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessage, 
 	if perr != nil {
 		return nil, perr
 	}
-	instance, perr := findInstance(cfg, p.Instance)
+	// instance 走 resolveInstance：与 backup/restore、表操作面统一为「缺省回落 default」，
+	// 不再出现「同一个插件里 exec 必填、backup 可省略」的两套语义（r195 契约不一致）。
+	instance, perr := resolveInstance(cfg, p.Instance)
 	if perr != nil {
 		return nil, perr
 	}
