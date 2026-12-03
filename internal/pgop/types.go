@@ -20,6 +20,9 @@ type InstanceConfig struct {
 	Port        int    `json:"port"`
 	User        string `json:"user"`
 	PasswordEnv string `json:"password_env"`
+	// SystemdUnit 是该实例对应的 systemd 单元名（可选）。空值时按
+	// Config.UnitCandidates 探测，用于 server.start/stop/restart 等生命周期动作。
+	SystemdUnit string `json:"service"`
 	// Password 是配置契约直接保存的密码（仅默认实例使用）；json:"-" 保证它
 	// 不会出现在任何响应里，也不接受 KORE_PG_INSTANCES 的 password 字段。
 	Password string `json:"-"`
@@ -93,6 +96,12 @@ type Config struct {
 	QueryTimeout time.Duration
 	// IncludeSystem 是 db-postgres.databases 未显式传 include_system 时的默认值。
 	IncludeSystem bool
+	// RootAction 是内核受控提权通道（systemctl 启停/自启）；nil 表示通道不可用。
+	RootAction RootActionFunc
+	// SystemctlBin 是 systemctl 路径（缺省 PATH 中的 systemctl）。
+	SystemctlBin string
+	// UnitCandidates 是 systemd 单元候选（按顺序探测，缺省 postgresql）。
+	UnitCandidates []string
 	// Err 是配置解析错误；非 nil 时所有业务方法返回 E_INVALID，但插件仍可启动。
 	Err error
 }

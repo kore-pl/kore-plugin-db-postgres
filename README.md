@@ -2,7 +2,7 @@
 
 语言：[简体中文](docs/DETAIL.md) · [English](docs/DETAIL.en.md) · [Español](docs/DETAIL.es.md) · [Français](docs/DETAIL.fr.md) · [Deutsch](docs/DETAIL.de.md) · [Русский](docs/DETAIL.ru.md) · [Português](docs/DETAIL.pt.md)
 
-PostgreSQL 管理插件：**真实连接**实例、列库（含大小）、执行只读 SQL、读状态指标，并提供「界面可配、保存即生效」的连接配置契约。
+PostgreSQL **软件与实例**管理插件：识别实例与版本、读状态指标、启停/自启、读日志，并提供逻辑库/用户/授权与备份恢复。数据浏览（SQL 查询、表/行/索引/EXPLAIN）保留为**次级数据工作台**，不参与软件生命周期对标。
 
 - 深度等级 `production`（已升生产级，含边界用例 + 故障注入；G-20 判据①/②均满足）：只读路径（配置 / 探测 / 库列表 / 只读查询 / 状态 / 慢查询）+ 日常写操作（建删库、建删用户、授权、改密）均已实现；备份恢复仍不在本版范围。
 - 不引入任何 PostgreSQL driver、不内置客户端二进制：执行面是宿主机 `psql` 子进程；本机没有 `psql` 时自动回退到 `docker exec <postgres 容器> psql`。
@@ -15,6 +15,8 @@ PostgreSQL 管理插件：**真实连接**实例、列库（含大小）、执�
 | --- | --- | --- |
 | `db-postgres.config.get` | `{}` | `{schema, values, source}`；`password` 只回 `***` |
 | `db-postgres.config.set` | `{values:{...}}` | `{saved, applied, restart_required, warnings}` |
+| `db-postgres.server.start` / `stop` / `restart` / `reload` / `enable` / `disable` | `{instance?, action}` | `{instance, action, unit, executed, exit_code, stdout?, read_back, verified, error?}`；经内核 root-action 执行 `systemctl` 并回读 |
+| `db-postgres.server.logs` | `{instance?, lines?}` | `{instance, unit, lines, content}`；`journalctl -u <unit>`，默认 200 行、上限 1000 |
 | `db-postgres.instances` | `{instance?}` | `{instances:[{name,host,port,reachable,version,error,credential_source}], count, hint?}`（`credential_source ∈ kernel_env|plugin_config|none`，只报来源不含口令） |
 | `db-postgres.databases` | `{instance, include_system?}` | `{instance, databases:[{name,size_bytes}], count}` |
 | `db-postgres.query` | `{instance, sql, limit?}` | `{columns, rows, row_count, truncated}` |
@@ -39,7 +41,9 @@ PostgreSQL 管理插件：**真实连接**实例、列库（含大小）、执�
 | `db-postgres.slowlogConfig` | `{instance, database?, min_duration_ms?, confirm?, confirm_text?, audit_note?}` | `{available, setting, unit:"ms", current_ms, changed, hint}`；写需 system:admin |
 | `db-postgres.slowlogEntries` | `{instance, database?, min_ms?, limit?}` | `{available, unit:"ms", entries[], count, hint}`；pg_stat_statements 不可用时返回空态 |
 
-写方法（`createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` / `insertRow` / `updateRow` / `deleteRow` / `createIndex` / `dropIndex` / `slowlogConfig` + `config.set`）要求插件自身声明 `system:admin`，内核按 `method_capabilities` 先授权；删除/DDL 类方法必须显式 `confirm=true`，DDL 另需 `confirm_text` 短语。新增写方法还要求显式非系统 schema 与 `audit_note`。
+写方法（`createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` / `insertRow` / `updateRow` / `deleteRow` / `createIndex` / `dropIndex` / `slowlogConfig` / `server.*` + `config.set`）要求插件自身声明 `system:admin`，内核按 `method_capabilities` 先授权；删除/DDL 类方法必须显式 `confirm=true`，DDL 另需 `confirm_text` 短语。新增写方法还要求显式非系统 schema 与 `audit_note`。
+
+生命周期边界：`server.*` 经内核 root-action 通道执行固定 `systemctl <verb> <unit>`，unit 由实例 `service` 字段或 `KORE_PG_SERVICE` 指定，未指定时按 `postgresql`/`postgres` 及 `postgresql-*` / `postgresql@*` 探测；受保护单元在插件侧与内核形状层双重拒绝。通道不可用返回 `E_NEED_ROOT`。数据面方法保留，但属于次级能力，不作为运维生命周期主线。
 
 要点：
 

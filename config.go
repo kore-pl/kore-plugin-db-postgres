@@ -134,6 +134,22 @@ func loadConfig() (config, error) {
 	if envErr != nil {
 		pgCfg.Err = envErr
 	}
+	// 生命周期面：root-action 通道由 supervisor 注入；systemctl 与单元候选可覆盖。
+	pgCfg.RootAction = rootActionFunc()
+	systemctlBin := strings.TrimSpace(os.Getenv(pgop.EnvSystemctl))
+	if systemctlBin == "" {
+		systemctlBin = "systemctl"
+	}
+	pgCfg.SystemctlBin = systemctlBin
+	unitsRaw := strings.TrimSpace(os.Getenv(pgop.EnvUnits))
+	if unitsRaw == "" {
+		unitsRaw = "postgresql,postgres"
+	}
+	for _, unit := range strings.Split(unitsRaw, ",") {
+		if trimmed := strings.TrimSpace(unit); trimmed != "" {
+			pgCfg.UnitCandidates = append(pgCfg.UnitCandidates, trimmed)
+		}
+	}
 
 	cfg := config{
 		socket:       os.Getenv("KORE_PLUGIN_SOCK"),
@@ -290,6 +306,7 @@ func validateValues(values fileValues) (fileValues, error) {
 // 多实例里名为 default 的条目会被默认实例覆盖（config.json > 环境变量）。
 func buildInstances(values fileValues, includeDefault bool, envInstances []pgop.InstanceConfig) []pgop.InstanceConfig {
 	instances := make([]pgop.InstanceConfig, 0, len(envInstances)+1)
+	service := strings.TrimSpace(os.Getenv(pgop.EnvService))
 	if includeDefault {
 		instances = append(instances, pgop.InstanceConfig{
 			Name:        pgop.DefaultInstanceName,
@@ -298,11 +315,15 @@ func buildInstances(values fileValues, includeDefault bool, envInstances []pgop.
 			User:        values.User,
 			PasswordEnv: values.PasswordEnv,
 			Password:    values.Password,
+			SystemdUnit: service,
 		})
 	}
 	for _, instance := range envInstances {
 		if includeDefault && instance.Name == pgop.DefaultInstanceName {
 			continue
+		}
+		if instance.SystemdUnit == "" {
+			instance.SystemdUnit = service
 		}
 		instances = append(instances, instance)
 	}

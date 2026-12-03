@@ -1,13 +1,14 @@
 {
   "id": "db-postgres",
   "name": "PostgreSQL 管理插件",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "protocol": "kore.plugin.v1",
   "lifecycle": "lazy",
   "depth_level": "production",
   "entry": "bin/db-postgres",
   "capabilities": [
-    "system:admin"
+    "system:admin",
+    "system:read"
   ],
   "method_capabilities": {
     "db-postgres.config.get": "system:read",
@@ -40,7 +41,14 @@
     "db-postgres.dropIndex": "system:admin",
     "db-postgres.explain": "system:read",
     "db-postgres.slowlogConfig": "system:admin",
-    "db-postgres.slowlogEntries": "system:read"
+    "db-postgres.slowlogEntries": "system:read",
+    "db-postgres.server.start": "system:admin",
+    "db-postgres.server.stop": "system:admin",
+    "db-postgres.server.restart": "system:admin",
+    "db-postgres.server.reload": "system:admin",
+    "db-postgres.server.enable": "system:admin",
+    "db-postgres.server.disable": "system:admin",
+    "db-postgres.server.logs": "system:read"
   },
   "methods": [
     "db-postgres.config.get",
@@ -73,10 +81,17 @@
     "db-postgres.dropIndex",
     "db-postgres.explain",
     "db-postgres.slowlogConfig",
-    "db-postgres.slowlogEntries"
+    "db-postgres.slowlogEntries",
+    "db-postgres.server.start",
+    "db-postgres.server.stop",
+    "db-postgres.server.restart",
+    "db-postgres.server.reload",
+    "db-postgres.server.enable",
+    "db-postgres.server.disable",
+    "db-postgres.server.logs"
   ],
   "triggers": [],
-  "requires_kore": ">=0.1.0 <0.2.0",
+  "requires_kore": ">=0.1.15 <0.2.0",
   "resources": {
     "memory_mb": 8,
     "cpu_quota": "20%",
@@ -87,7 +102,65 @@
     "db-mysql"
   ],
   "scenario_tags": [
-    "data"
+    "data",
+    "ops"
   ],
-  "size_bytes": 1740160
+  "size_bytes": 1740160,
+  "requires_root": true,
+  "root_actions": [
+    {
+      "id": "systemctl-start",
+      "argv": [
+        "systemctl",
+        "start"
+      ],
+      "timeout_s": 30,
+      "description": "启动 PostgreSQL unit（unit 由插件按受控形状追加；受保护单元在形状层拒绝）"
+    },
+    {
+      "id": "systemctl-stop",
+      "argv": [
+        "systemctl",
+        "stop"
+      ],
+      "timeout_s": 30,
+      "description": "停止 PostgreSQL unit（unit 由插件按受控形状追加；受保护单元在形状层拒绝）"
+    },
+    {
+      "id": "systemctl-restart",
+      "argv": [
+        "systemctl",
+        "restart"
+      ],
+      "timeout_s": 30,
+      "description": "重启 PostgreSQL unit（unit 由插件按受控形状追加；受保护单元在形状层拒绝）"
+    },
+    {
+      "id": "systemctl-reload",
+      "argv": [
+        "systemctl",
+        "reload"
+      ],
+      "timeout_s": 30,
+      "description": "重载 PostgreSQL unit（unit 由插件按受控形状追加；受保护单元在形状层拒绝）"
+    },
+    {
+      "id": "systemctl-enable",
+      "argv": [
+        "systemctl",
+        "enable"
+      ],
+      "timeout_s": 30,
+      "description": "开启 PostgreSQL 开机自启（unit 由插件按受控形状追加；受保护单元在形状层拒绝）"
+    },
+    {
+      "id": "systemctl-disable",
+      "argv": [
+        "systemctl",
+        "disable"
+      ],
+      "timeout_s": 30,
+      "description": "关闭 PostgreSQL 开机自启（unit 由插件按受控形状追加；受保护单元在形状层拒绝）"
+    }
+  ]
 }

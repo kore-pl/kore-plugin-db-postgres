@@ -24,6 +24,11 @@ func Call(method string, params json.RawMessage, cfg Config, exec Executor) (jso
 		exec = NewClient(cfg)
 	}
 	switch verb {
+	case "server.start", "server.stop", "server.restart", "server.reload",
+		"server.enable", "server.disable":
+		return callServerControl(params, cfg)
+	case "server.logs":
+		return callServerLogs(params, cfg)
 	case "instances":
 		return callInstances(params, cfg, exec)
 	case "databases":
@@ -100,7 +105,9 @@ func businessVerb(method string) (string, bool) {
 		"createDatabase", "dropDatabase", "createUser", "dropUser", "grant", "changePassword",
 		"backup", "restore", "backupList", "backupDelete", "backupDownload",
 		"tables", "tableRows", "insertRow", "updateRow", "deleteRow", "describeTable",
-		"indexes", "createIndex", "dropIndex", "explain", "slowlogConfig", "slowlogEntries":
+		"indexes", "createIndex", "dropIndex", "explain", "slowlogConfig", "slowlogEntries",
+		"server.start", "server.stop", "server.restart", "server.reload",
+		"server.enable", "server.disable", "server.logs":
 		return verb, true
 	}
 	return "", false

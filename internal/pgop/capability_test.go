@@ -41,6 +41,14 @@ var capabilityTestExpected = map[string]string{
 	"db-postgres.explain":        "system:read",
 	"db-postgres.slowlogConfig":  "system:admin",
 	"db-postgres.slowlogEntries": "system:read",
+
+	"db-postgres.server.start":   "system:admin",
+	"db-postgres.server.stop":    "system:admin",
+	"db-postgres.server.restart": "system:admin",
+	"db-postgres.server.reload":  "system:admin",
+	"db-postgres.server.enable":  "system:admin",
+	"db-postgres.server.disable": "system:admin",
+	"db-postgres.server.logs":    "system:read",
 }
 
 var capabilityTestPrivileged = map[string]bool{

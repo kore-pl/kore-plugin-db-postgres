@@ -329,6 +329,14 @@ func TestInfoMethodCapabilities(t *testing.T) {
 		"db-postgres.explain":        "system:read",
 		"db-postgres.slowlogConfig":  "system:admin",
 		"db-postgres.slowlogEntries": "system:read",
+
+		"db-postgres.server.start":   "system:admin",
+		"db-postgres.server.stop":    "system:admin",
+		"db-postgres.server.restart": "system:admin",
+		"db-postgres.server.reload":  "system:admin",
+		"db-postgres.server.enable":  "system:admin",
+		"db-postgres.server.disable": "system:admin",
+		"db-postgres.server.logs":    "system:read",
 	}
 	if len(manifest.MethodCapabilities) != len(want) {
 		t.Fatalf("method_capabilities 条数=%d，期望 %d: %v", len(manifest.MethodCapabilities), len(want), manifest.MethodCapabilities)

@@ -38,6 +38,12 @@ const (
 	// EnvExportDir 覆盖备份文件的白名单根目录（必须是绝对路径）。
 	// 与 db-mysql 共用同一个环境变量名：同一台机器上两个域看到同一个备份目录。
 	EnvExportDir = "KORE_DB_EXPORT_DIR"
+	// EnvService 覆盖实例对应的 systemd 单元名（空则按候选探测）。
+	EnvService = "KORE_PG_SERVICE"
+	// EnvSystemctl 覆盖 systemctl 路径（缺省 PATH 中的 systemctl）。
+	EnvSystemctl = "KORE_PG_SYSTEMCTL"
+	// EnvUnits 覆盖 systemd 单元候选（逗号分隔，缺省 postgresql,postgres）。
+	EnvUnits = "KORE_PG_UNITS"
 
 	// DefaultInstanceName 是配置契约描述的默认实例名。
 	DefaultInstanceName = "default"
