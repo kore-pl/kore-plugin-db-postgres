@@ -341,6 +341,9 @@ func TestInfoMethodCapabilities(t *testing.T) {
 		"db-postgres.package.plan":    "system:read",
 		"db-postgres.package.install": "system:admin",
 		"db-postgres.package.upgrade": "system:admin",
+
+		"db-postgres.cluster.upgradePlan": "system:read",
+		"db-postgres.cluster.upgrade":     "system:admin",
 	}
 	if len(manifest.MethodCapabilities) != len(want) {
 		t.Fatalf("method_capabilities 条数=%d，期望 %d: %v", len(manifest.MethodCapabilities), len(want), manifest.MethodCapabilities)

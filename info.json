@@ -1,7 +1,7 @@
 {
   "id": "db-postgres",
   "name": "PostgreSQL 管理插件",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "protocol": "kore.plugin.v1",
   "lifecycle": "lazy",
   "depth_level": "production",
@@ -51,7 +51,9 @@
     "db-postgres.server.logs": "system:read",
     "db-postgres.package.plan": "system:read",
     "db-postgres.package.install": "system:admin",
-    "db-postgres.package.upgrade": "system:admin"
+    "db-postgres.package.upgrade": "system:admin",
+    "db-postgres.cluster.upgradePlan": "system:read",
+    "db-postgres.cluster.upgrade": "system:admin"
   },
   "methods": [
     "db-postgres.config.get",
@@ -94,7 +96,9 @@
     "db-postgres.server.logs",
     "db-postgres.package.plan",
     "db-postgres.package.install",
-    "db-postgres.package.upgrade"
+    "db-postgres.package.upgrade",
+    "db-postgres.cluster.upgradePlan",
+    "db-postgres.cluster.upgrade"
   ],
   "triggers": [],
   "requires_kore": ">=0.1.15 <0.2.0",
@@ -178,7 +182,10 @@
       "id": "pkg-apt-install",
       "argv": ["apt-get", "install", "-y", "--no-install-recommends"],
       "timeout_s": 300,
-      "description": "安装 PostgreSQL 软件包（包名由插件按受控闭集追加）"
+      "description": "安装 PostgreSQL 软件包（包名由插件按受控闭集追加）",
+      "writes_host": true,
+      "target": "数据库软件包",
+      "purge_kind": "package.remove"
     },
     {
       "id": "pkg-apt-upgrade",
@@ -196,13 +203,34 @@
       "id": "pkg-dnf-install",
       "argv": ["dnf", "install", "-y"],
       "timeout_s": 300,
-      "description": "安装 PostgreSQL 软件包（包名由插件按受控闭集追加）"
+      "description": "安装 PostgreSQL 软件包（包名由插件按受控闭集追加）",
+      "writes_host": true,
+      "target": "数据库软件包",
+      "purge_kind": "package.remove"
     },
     {
       "id": "pkg-dnf-upgrade",
       "argv": ["dnf", "upgrade", "-y"],
       "timeout_s": 300,
       "description": "升级 PostgreSQL 软件包（包名由插件按受控闭集追加）"
+    },
+    {
+      "id": "pg-upgradecluster",
+      "argv": ["pg_upgradecluster"],
+      "timeout_s": 300,
+      "description": "跨大版本迁移 PostgreSQL 集群（旧主版本 集群名 新主版本由受控形状追加）"
+    },
+    {
+      "id": "pg-dropcluster",
+      "argv": ["pg_dropcluster"],
+      "timeout_s": 60,
+      "description": "失败回退时删除新建的 PostgreSQL 集群（主版本 集群名 --stop）"
+    },
+    {
+      "id": "pg-ctlcluster",
+      "argv": ["pg_ctlcluster"],
+      "timeout_s": 60,
+      "description": "失败回退时启动旧 PostgreSQL 集群（主版本 集群名 start）"
     }
   ]
 }

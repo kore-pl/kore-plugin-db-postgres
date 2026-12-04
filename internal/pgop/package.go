@@ -93,6 +93,8 @@ type PackageConfig struct {
 	LookPath func(string) (string, error)
 	// Probe 返回某包的版本与是否安装，缺省通过 dpkg-query / rpm 查询。
 	Probe func(manager, pkg string) (version string, installed bool, err error)
+	// Clusters 返回 PostgreSQL 集群列表，缺省通过 pg_lsclusters 查询。
+	Clusters func() ([]PGCluster, error)
 }
 
 // callPackagePlan 只读：从不执行写动作。
@@ -139,6 +141,10 @@ func callPackageWrite(raw json.RawMessage, cfg Config, action string) (json.RawM
 			Code:    pluginapi.E_NOTFOUND,
 			Message: "未检测到已安装的 PostgreSQL 主版本包，无法升级；请先执行 install",
 		}
+	}
+	// 安装写账本时以 package.remove 作为回滚；目标已安装会让回滚误删原有软件。
+	if action == PackageActionInstall && plan.Installed {
+		return nil, invalid("软件包 " + plan.Package + " 已安装；如需升级请使用 upgrade")
 	}
 	if cfg.RootAction == nil {
 		return nil, &pluginapi.Error{
