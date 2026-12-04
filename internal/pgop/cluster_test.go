@@ -165,6 +165,30 @@ func TestClusterUpgradeFailureRollsBack(t *testing.T) {
 	}
 }
 
+func TestClusterUpgradeResetTarget(t *testing.T) {
+	clusters := []PGCluster{
+		{Version: "16", Name: "main", Status: "online"},
+		{Version: "17", Name: "main", Status: "down"},
+	}
+	installed := true
+	cfg, calls := newClusterTestConfig(t, "ID=ubuntu\n", &clusters, &installed)
+	raw, perr := callPackage(t, cfg, "cluster.upgrade",
+		clusterParams{From: "16", To: "17", ResetTarget: true})
+	if perr != nil {
+		t.Fatalf("reset_target 升级失败: %v", perr)
+	}
+	var result ClusterUpgradeResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		t.Fatalf("解析结果: %v", err)
+	}
+	if !result.Verified {
+		t.Fatalf("应回读目标集群在线: %+v", result)
+	}
+	if len(*calls) != 2 || (*calls)[0].id != actionPGDrop || (*calls)[1].id != actionPGUpgrade {
+		t.Fatalf("应先删除目标集群再升级: %v", *calls)
+	}
+}
+
 func TestClusterUpgradeDryRunDoesNotExecute(t *testing.T) {
 	clusters := []PGCluster{{Version: "16", Name: "main", Status: "online"}}
 	installed := true

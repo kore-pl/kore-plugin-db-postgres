@@ -40,10 +40,11 @@ type PGCluster struct {
 
 // clusterParams 是 cluster.upgradePlan / upgrade 的入参。
 type clusterParams struct {
-	From    string `json:"from"`
-	To      string `json:"to"`
-	Cluster string `json:"cluster"`
-	DryRun  bool   `json:"dry_run"`
+	From        string `json:"from"`
+	To          string `json:"to"`
+	Cluster     string `json:"cluster"`
+	DryRun      bool   `json:"dry_run"`
+	ResetTarget bool   `json:"reset_target"`
 }
 
 // ClusterUpgradePlan 是只读计划：版本、前置检查结果与步骤。
@@ -110,6 +111,13 @@ func callClusterUpgrade(raw json.RawMessage, cfg Config) (json.RawMessage, *plug
 		return nil, &pluginapi.Error{Code: pluginapi.E_NEED_ROOT,
 			Message: "插件未获得内核 root-action 通道，无法执行 pg_upgradecluster"}
 	}
+	// 安装新主版本包通常会自动创建一个空的目标集群；用户确认 reset_target 后
+	// 先按受控形状删除它，否则 pg_upgradecluster 会拒绝在已有集群上升级。
+	if plan.TargetClusterExists {
+		if _, code, err := cfg.RootAction(actionPGDrop, []string{plan.To, plan.Cluster, "--stop"}); err != nil || code != 0 {
+			return nil, upstream("清理目标集群 " + plan.To + "/" + plan.Cluster + " 失败: " + clusterFailure(err, code))
+		}
+	}
 	return executeClusterUpgrade(cfg, plan)
 }
 
@@ -166,7 +174,12 @@ func buildClusterUpgradePlan(cfg Config, p clusterParams) (ClusterUpgradePlan, *
 		plan.BlockedReason = fmt.Sprintf("未找到 %s/%s 集群", from, plan.Cluster)
 	}
 	if plan.TargetClusterExists {
-		plan.BlockedReason = fmt.Sprintf("目标集群 %s/%s 已存在；请先确认并清理后再升级", to, plan.Cluster)
+		if p.ResetTarget {
+			plan.Warnings = append(plan.Warnings,
+				fmt.Sprintf("目标集群 %s/%s 已存在，将按 reset_target 先删除（空集群）再升级", to, plan.Cluster))
+		} else {
+			plan.BlockedReason = fmt.Sprintf("目标集群 %s/%s 已存在；确认可删除后传 reset_target=true 再升级", to, plan.Cluster)
+		}
 	}
 
 	_, installed, probeErr := cfg.Package.probe()(packageManagerApt, "postgresql-"+to)
@@ -177,7 +190,13 @@ func buildClusterUpgradePlan(cfg Config, p clusterParams) (ClusterUpgradePlan, *
 	if !installed {
 		plan.BlockedReason = fmt.Sprintf("目标主版本软件包 postgresql-%s 未安装；请先执行 package.install", to)
 	}
-	plan.Steps = []string{fmt.Sprintf("pg_upgradecluster %s %s %s", from, plan.Cluster, to)}
+	plan.Steps = []string{}
+	if plan.TargetClusterExists {
+		plan.Steps = append(plan.Steps,
+			fmt.Sprintf("pg_dropcluster %s %s --stop", to, plan.Cluster))
+	}
+	plan.Steps = append(plan.Steps,
+		fmt.Sprintf("pg_upgradecluster %s %s %s", from, plan.Cluster, to))
 	return plan, nil
 }
 
