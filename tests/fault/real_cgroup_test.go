@@ -100,6 +100,7 @@ func requireCgroupSupport(t *testing.T) cgroupSupport {
 	probeUnit := realCgroupUnitName("probe")
 	probe := `cgroup_path=$(sed -n 's/^0:://p' /proc/self/cgroup); cat "/sys/fs/cgroup$cgroup_path/memory.max"`
 	out, err := exec.Command(support.systemdRun, "--user", "--quiet", "--collect", "--scope",
+		"--slice=kore-test.slice",
 		"--unit="+probeUnit, "-p", "MemoryMax="+realCgroupMemoryMax, "-p", "MemorySwapMax=0",
 		"-p", "OOMPolicy=continue",
 		"--", "sh", "-c", probe).CombinedOutput()
@@ -129,7 +130,7 @@ func writeCgroupWrapper(t *testing.T, dir, name, unit, standIn string, support c
 	body := fmt.Sprintf(`#!/bin/sh
 export XDG_RUNTIME_DIR='%s'
 export DBUS_SESSION_BUS_ADDRESS='%s'
-exec '%s' --user --quiet --collect --scope --unit=%s -p MemoryMax=%s -p MemorySwapMax=0 -p OOMPolicy=continue -- '%s'
+exec '%s' --user --quiet --collect --scope --slice=kore-test.slice --unit=%s -p MemoryMax=%s -p MemorySwapMax=0 -p OOMPolicy=continue -- '%s'
 `, os.Getenv("XDG_RUNTIME_DIR"), os.Getenv("DBUS_SESSION_BUS_ADDRESS"),
 		support.systemdRun, unit, realCgroupMemoryMax, standIn)
 	return writeExecutable(t, filepath.Join(dir, name), body)

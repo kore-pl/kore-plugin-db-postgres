@@ -29,6 +29,12 @@ func Call(method string, params json.RawMessage, cfg Config, exec Executor) (jso
 		return callServerControl(params, cfg)
 	case "server.logs":
 		return callServerLogs(params, cfg)
+	case "package.plan":
+		return callPackagePlan(params, cfg)
+	case "package.install":
+		return callPackageInstall(params, cfg)
+	case "package.upgrade":
+		return callPackageUpgrade(params, cfg)
 	case "instances":
 		return callInstances(params, cfg, exec)
 	case "databases":
@@ -107,7 +113,8 @@ func businessVerb(method string) (string, bool) {
 		"tables", "tableRows", "insertRow", "updateRow", "deleteRow", "describeTable",
 		"indexes", "createIndex", "dropIndex", "explain", "slowlogConfig", "slowlogEntries",
 		"server.start", "server.stop", "server.restart", "server.reload",
-		"server.enable", "server.disable", "server.logs":
+		"server.enable", "server.disable", "server.logs",
+		"package.plan", "package.install", "package.upgrade":
 		return verb, true
 	}
 	return "", false

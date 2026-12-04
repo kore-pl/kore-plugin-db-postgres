@@ -1,7 +1,7 @@
 {
   "id": "db-postgres",
   "name": "PostgreSQL 管理插件",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "protocol": "kore.plugin.v1",
   "lifecycle": "lazy",
   "depth_level": "production",
@@ -48,7 +48,10 @@
     "db-postgres.server.reload": "system:admin",
     "db-postgres.server.enable": "system:admin",
     "db-postgres.server.disable": "system:admin",
-    "db-postgres.server.logs": "system:read"
+    "db-postgres.server.logs": "system:read",
+    "db-postgres.package.plan": "system:read",
+    "db-postgres.package.install": "system:admin",
+    "db-postgres.package.upgrade": "system:admin"
   },
   "methods": [
     "db-postgres.config.get",
@@ -88,7 +91,10 @@
     "db-postgres.server.reload",
     "db-postgres.server.enable",
     "db-postgres.server.disable",
-    "db-postgres.server.logs"
+    "db-postgres.server.logs",
+    "db-postgres.package.plan",
+    "db-postgres.package.install",
+    "db-postgres.package.upgrade"
   ],
   "triggers": [],
   "requires_kore": ">=0.1.15 <0.2.0",
@@ -161,6 +167,42 @@
       ],
       "timeout_s": 30,
       "description": "关闭 PostgreSQL 开机自启（unit 由插件按受控形状追加；受保护单元在形状层拒绝）"
+    },
+    {
+      "id": "pkg-apt-update",
+      "argv": ["apt-get", "update"],
+      "timeout_s": 120,
+      "description": "刷新 apt 包索引（安装/升级前置步骤）"
+    },
+    {
+      "id": "pkg-apt-install",
+      "argv": ["apt-get", "install", "-y", "--no-install-recommends"],
+      "timeout_s": 300,
+      "description": "安装 PostgreSQL 软件包（包名由插件按受控闭集追加）"
+    },
+    {
+      "id": "pkg-apt-upgrade",
+      "argv": ["apt-get", "install", "-y", "--only-upgrade", "--no-install-recommends"],
+      "timeout_s": 300,
+      "description": "仅升级已安装的 PostgreSQL 主版本包（包名由插件按受控闭集追加）"
+    },
+    {
+      "id": "pkg-dnf-makecache",
+      "argv": ["dnf", "makecache"],
+      "timeout_s": 120,
+      "description": "刷新 dnf 包索引（安装/升级前置步骤）"
+    },
+    {
+      "id": "pkg-dnf-install",
+      "argv": ["dnf", "install", "-y"],
+      "timeout_s": 300,
+      "description": "安装 PostgreSQL 软件包（包名由插件按受控闭集追加）"
+    },
+    {
+      "id": "pkg-dnf-upgrade",
+      "argv": ["dnf", "upgrade", "-y"],
+      "timeout_s": 300,
+      "description": "升级 PostgreSQL 软件包（包名由插件按受控闭集追加）"
     }
   ]
 }

@@ -102,6 +102,8 @@ type Config struct {
 	SystemctlBin string
 	// UnitCandidates 是 systemd 单元候选（按顺序探测，缺省 postgresql）。
 	UnitCandidates []string
+	// Package 是软件包管理面的探测注入面（缺省读 /etc/os-release + dpkg-query/rpm）。
+	Package PackageConfig
 	// Err 是配置解析错误；非 nil 时所有业务方法返回 E_INVALID，但插件仍可启动。
 	Err error
 }

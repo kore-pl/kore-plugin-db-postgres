@@ -337,6 +337,10 @@ func TestInfoMethodCapabilities(t *testing.T) {
 		"db-postgres.server.enable":  "system:admin",
 		"db-postgres.server.disable": "system:admin",
 		"db-postgres.server.logs":    "system:read",
+
+		"db-postgres.package.plan":    "system:read",
+		"db-postgres.package.install": "system:admin",
+		"db-postgres.package.upgrade": "system:admin",
 	}
 	if len(manifest.MethodCapabilities) != len(want) {
 		t.Fatalf("method_capabilities 条数=%d，期望 %d: %v", len(manifest.MethodCapabilities), len(want), manifest.MethodCapabilities)

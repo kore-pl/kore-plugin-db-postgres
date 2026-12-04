@@ -16,7 +16,9 @@ import (
 )
 
 // rootActionTimeout 是插件经内核 root-action 通道执行写动作的上限。
-const rootActionTimeout = 35 * time.Second
+// 通道侧由动作声明的 timeout_s 兜底（安装/升级 300s、启停 30s）；这里取略大于
+// 最长动作的值，不能比 300s 短——否则长安装会先在客户端断开。
+const rootActionTimeout = 330 * time.Second
 
 // rootActionClient 是插件→内核提权通道的客户端（ADR-0018）。
 type rootActionClient struct {
