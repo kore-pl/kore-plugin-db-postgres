@@ -1,7 +1,7 @@
 //go:build linux
 
 // 真实故障套件（task-123 起）：真实子进程 SIGKILL、真实容器停机、真实内核 ENOSPC、
-// 真实 cgroup 内存超限（OOM killer，task-127）。
+// 真实 cgroup 内存软限（委派子树 memory.high，节流不杀进程）。
 //
 // 四类都由 KORE_REAL_FAULT=1 门控：未开启时打印 skip 原因后跳过——skip 不是通过，
 // 真实注入由 `KORE_REAL_FAULT=1 go test -count=1 ./tests/fault/...` 单独验收。
@@ -44,7 +44,7 @@ func requireRealFault(t *testing.T) {
 		return
 	}
 	reason := fmt.Sprintf(
-		"环境门控未开启：只有 %s=1 才运行真实故障用例；当前 %s=%q（默认 go test 不碰真实子进程/内核 ENOSPC/容器/cgroup OOM）",
+		"环境门控未开启：只有 %s=1 才运行真实故障用例；当前 %s=%q（默认 go test 不碰真实子进程/内核 ENOSPC/容器/cgroup 内存软限）",
 		realFaultGate, realFaultGate, os.Getenv(realFaultGate))
 	fmt.Printf("[SKIP] %s: %s\n", t.Name(), reason)
 	t.Skip(reason)
