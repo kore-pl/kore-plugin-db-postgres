@@ -39,6 +39,10 @@ func newPackageTestConfig(t *testing.T, osRelease string, installedPkg *string, 
 		},
 		RootAction: func(id string, args []string) ([]byte, int, error) {
 			*calls = append(*calls, pkgCall{id: id, args: args})
+			if (id == actionAptRemove || id == actionDNFRemove) && len(args) == 1 {
+				*installedPkg = ""
+				return []byte("ok"), 0, nil
+			}
 			if (id == actionAptInstall || id == actionDNFInstall ||
 				id == actionAptUpgrade || id == actionDNFUpgrade) && len(args) == 1 {
 				*installedPkg = args[0]
@@ -245,5 +249,48 @@ func TestPackageUpgradeFailurePropagates(t *testing.T) {
 	_, perr := callPackage(t, cfg, "package.upgrade", packageParams{})
 	if perr == nil || perr.Code != pluginapi.E_UPSTREAM {
 		t.Fatalf("升级失败应 E_UPSTREAM，实际 %+v", perr)
+	}
+}
+
+func TestPackageInstallRejectsAlreadyInstalled(t *testing.T) {
+	installedPkg := "postgresql-16"
+	cfg, calls := newPackageTestConfig(t, "ID=ubuntu\n", &installedPkg, "16.4-1")
+	_, perr := callPackage(t, cfg, "package.install", packageParams{Package: "postgresql-16"})
+	if perr == nil || perr.Code != pluginapi.E_INVALID {
+		t.Fatalf("已安装时再 install 应 E_INVALID，实际 %+v", perr)
+	}
+	if len(*calls) != 0 {
+		t.Fatalf("被拒绝的安装不应执行动作: %v", *calls)
+	}
+}
+
+func TestPackageUninstallExecutesAndVerifies(t *testing.T) {
+	installedPkg := "postgresql-16"
+	cfg, calls := newPackageTestConfig(t, "ID=ubuntu\n", &installedPkg, "16.4-1")
+	raw, perr := callPackage(t, cfg, "package.uninstall", packageParams{})
+	if perr != nil {
+		t.Fatalf("uninstall 失败: %v", perr)
+	}
+	var result PackageResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		t.Fatalf("解析结果: %v", err)
+	}
+	if !result.Executed || !result.Verified || result.VersionAfter != "" {
+		t.Fatalf("卸载应执行并回读为未安装: %+v", result)
+	}
+	if len(*calls) != 1 || (*calls)[0].id != actionAptRemove || (*calls)[0].args[0] != "postgresql-16" {
+		t.Fatalf("卸载动作错误: %v", *calls)
+	}
+}
+
+func TestPackageUninstallRequiresInstalled(t *testing.T) {
+	installedPkg := ""
+	cfg, calls := newPackageTestConfig(t, "ID=ubuntu\n", &installedPkg, "")
+	_, perr := callPackage(t, cfg, "package.uninstall", packageParams{Package: "postgresql-17"})
+	if perr == nil || perr.Code != pluginapi.E_NOTFOUND {
+		t.Fatalf("未安装时卸载应 E_NOTFOUND，实际 %+v", perr)
+	}
+	if len(*calls) != 0 {
+		t.Fatalf("未安装时不应执行动作: %v", *calls)
 	}
 }

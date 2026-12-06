@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.11.0 (2026-12-06)
+
+**软件包卸载**，`0.10.0 → 0.11.0`（feat = minor）。
+
+- feat(包卸载): 新增 `package.uninstall`，经内核 root-action 执行 `apt-get remove -y` / `dnf remove -y`，**保留数据目录**（卸载软件不等于删库）
+- feat(回读校验): 卸载后回读包版本，仍处于已安装状态即 `E_UPSTREAM`——不把「命令退出 0」当作已生效；未安装时 `E_NOTFOUND`，不执行任何动作
+- chore(能力面): `info.json` 新增 `db-postgres.package.uninstall`（`system:admin`）与两条 root_actions `pkg-apt-remove` / `pkg-dnf-remove`；`info.json` / `manifest.json` 升至 0.11.0
+- test: 覆盖成功卸载 / 未安装拒绝 / `package.install` 拒绝已安装三种路径
+
+## 0.10.0 (2026-12-04)
+
+**跨大版本升级**，`0.9.0 → 0.10.0`（feat = minor）。
+
+- feat(集群升级): 新增 `cluster.upgradePlan`（只读）/ `cluster.upgrade`；执行 `pg_upgradecluster` 后用 `pg_lsclusters` 回读集群在线状态
+- feat(失败回退): 升级失败时尽力 `pg_dropcluster` + `pg_ctlcluster` 回退，结果经 `rolled_back` / `rollback_detail` 如实返回
+- feat(目标集群清理): 安装新主版本包通常会自动创建空的目标集群，`pg_upgradecluster` 会因此拒绝；`reset_target=true` 时先按受控形状删除目标集群再升级，未确认则阻断（commit `ca1b9f9`）
+- chore: `info.json` / `manifest.json` 升至 0.10.0，新增 3 条 pg 工具 root_actions
+
+## 0.9.0 (2026-12-04)
+
+**软件包安装与主版本内升级**，`0.8.0 → 0.9.0`（feat = minor）。
+
+- feat(包管理): 新增 `package.plan`（只读）/ `package.install` / `package.upgrade`
+- feat(安装语义): 首次安装默认元包（apt `postgresql` / dnf `postgresql-server`）；`package.install` 遇已安装返回 `E_INVALID`，引导改用 upgrade
+- feat(升级边界): 只允许升级已安装的版本化主版本包；元包或跨大版本返回 `E_UNSUPPORTED`，跨大版本指向 `cluster.upgrade`
+- feat(回读校验): 执行走内核 root-action，执行后回读 dpkg/rpm 版本，未变化不伪造成功
+- chore: `info.json` / `manifest.json` 升至 0.9.0，新增 6 条 root_actions
+
 ## 0.8.0 (2026-12-04)
 
 **生命周期面补齐（对标校正）**，`0.7.1 → 0.8.0`（feat = minor）。

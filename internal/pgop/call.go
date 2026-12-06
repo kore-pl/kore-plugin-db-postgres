@@ -35,6 +35,8 @@ func Call(method string, params json.RawMessage, cfg Config, exec Executor) (jso
 		return callPackageInstall(params, cfg)
 	case "package.upgrade":
 		return callPackageUpgrade(params, cfg)
+	case "package.uninstall":
+		return callPackageUninstall(params, cfg)
 	case "cluster.upgradePlan":
 		return callClusterUpgradePlan(params, cfg)
 	case "cluster.upgrade":
@@ -118,7 +120,7 @@ func businessVerb(method string) (string, bool) {
 		"indexes", "createIndex", "dropIndex", "explain", "slowlogConfig", "slowlogEntries",
 		"server.start", "server.stop", "server.restart", "server.reload",
 		"server.enable", "server.disable", "server.logs",
-		"package.plan", "package.install", "package.upgrade",
+		"package.plan", "package.install", "package.upgrade", "package.uninstall",
 		"cluster.upgradePlan", "cluster.upgrade":
 		return verb, true
 	}

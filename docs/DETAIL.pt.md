@@ -6,7 +6,7 @@ Este plugin conecta-se de verdade a instâncias PostgreSQL, lista bancos (com ta
 
 ## Superfície do protocolo
 
-Protocolo `kore.plugin.v1`, capacidade `system:admin`, mutuamente exclusivo com `db-mysql`. Métodos: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, métodos de escrita `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` e métodos de backup `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`. Os nomes exigem o prefixo de domínio `db-postgres.`; outros domínios retornam `E_NOTFOUND`. Excluir exige `confirm=true` explícito.
+Protocolo `kore.plugin.v1`, capacidade `system:admin`, mutuamente exclusivo com `db-mysql`. Métodos: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, métodos de escrita `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` métodos de backup `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`, métodos de ciclo de vida `server.start` / `stop` / `restart` / `reload` / `enable` / `disable` / `logs`, métodos de pacote `package.plan` / `install` / `upgrade` / `uninstall` (a desinstalação preserva o diretório de dados) e métodos de cluster `cluster.upgradePlan` / `cluster.upgrade` (atualização de versão principal com reversão de melhor esforço). Os nomes exigem o prefixo de domínio `db-postgres.`; outros domínios retornam `E_NOTFOUND`. Excluir exige `confirm=true` explícito.
 
 ## Funcionalidades principais
 
@@ -18,7 +18,7 @@ Superfície zero de injeção de shell: pg_dump / pg_restore / psql usam argv fi
 
 ## Build e verificação
 
-A verificação diária usa `make check` local (gofmt → go vet → go test -timeout 200s); antes do lançamento, `make dist` duas vezes com sha256 idêntico. A falha por nil tipado tem uma barreira de regressão dedicada `internal/pgop/typednil_test.go`; backup/restauração tem testes de contrato e limite. Versão 0.4.0; mutuamente exclusivo com `db-mysql` — não ativar escrita para ambos ao mesmo tempo.
+A verificação diária usa `make check` local (gofmt → go vet → go test -timeout 200s); antes do lançamento, `make dist` duas vezes com sha256 idêntico. A falha por nil tipado tem uma barreira de regressão dedicada `internal/pgop/typednil_test.go`; backup/restauração tem testes de contrato e limite. Versão 0.11.0; mutuamente exclusivo com `db-mysql` — não ativar escrita para ambos ao mesmo tempo.
 
 ## Links relacionados
 

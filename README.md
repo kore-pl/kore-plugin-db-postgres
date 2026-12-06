@@ -17,6 +17,12 @@ PostgreSQL **软件与实例**管理插件：识别实例与版本、读状态�
 | `db-postgres.config.set` | `{values:{...}}` | `{saved, applied, restart_required, warnings}` |
 | `db-postgres.server.start` / `stop` / `restart` / `reload` / `enable` / `disable` | `{instance?, action}` | `{instance, action, unit, executed, exit_code, stdout?, read_back, verified, error?}`；经内核 root-action 执行 `systemctl` 并回读 |
 | `db-postgres.server.logs` | `{instance?, lines?}` | `{instance, unit, lines, content}`；`journalctl -u <unit>`，默认 200 行、上限 1000 |
+| `db-postgres.package.plan` | `{package?}` | `{os_id, os_version, package_manager, supported, candidates[], package, installed, current_version, update_action, install_action, upgrade_action, remove_action, steps[], warnings?, blocked_reason?}`；只读 |
+| `db-postgres.package.install` | `{package?, dry_run?}` | `{action, package, package_manager, plan, executed, exit_code, stdout?, version_before?, version_after?, verified, note?}`；已安装时 `E_INVALID` |
+| `db-postgres.package.upgrade` | `{package?, dry_run?}` | 同上形态；未安装时 `E_NOTFOUND`，元包 / 跨大版本 `E_UNSUPPORTED` |
+| `db-postgres.package.uninstall` | `{package?, dry_run?}` | 同上形态；`apt-get remove` / `dnf remove`，**保留数据目录**；未安装时 `E_NOTFOUND`；执行后回读仍已安装则 `E_UPSTREAM` |
+| `db-postgres.cluster.upgradePlan` | `{from?, to?, cluster?, reset_target?}` | `{supported, from?, to?, cluster, installed_majors, target_package_installed, source_cluster?, target_cluster_exists, clusters[], steps[], warnings?, blocked_reason?}`；只读 |
+| `db-postgres.cluster.upgrade` | `{from?, to?, cluster?, reset_target?, dry_run?}` | `{plan, executed, exit_code, stdout?, verified, rolled_back, rollback_detail?, clusters?}`；`pg_upgradecluster` + 回读，失败尽力回退 |
 | `db-postgres.instances` | `{instance?}` | `{instances:[{name,host,port,reachable,version,error,credential_source}], count, hint?}`（`credential_source ∈ kernel_env|plugin_config|none`，只报来源不含口令） |
 | `db-postgres.databases` | `{instance, include_system?}` | `{instance, databases:[{name,size_bytes}], count}` |
 | `db-postgres.query` | `{instance, sql, limit?}` | `{columns, rows, row_count, truncated}` |
@@ -117,10 +123,10 @@ PostgreSQL **软件与实例**管理插件：识别实例与版本、读状态�
 | --- | --- | --- |
 | kill -9 | `TestKill9` | 进程被信号终止，UDS 连接随后不可读 |
 | 握手超时 | `TestTimeout` | 2s 内超时，以退出码 1 退出，不永久挂起 |
-| 客户端被杀 | `TestKillFault` | 全部 11 个业务方法均 `E_UPSTREAM`（"信号 9"） |
-| 调用超时 | `TestTimeoutFault` | 全部 11 个业务方法均 `E_UPSTREAM`（"超时"） |
-| 磁盘满 | `TestDiskFullFault` | 全部 11 个业务方法均 `E_INTERNAL`（"磁盘满"） |
-| cgroup 超限 | `TestCgroupLimitFault` | 全部 11 个业务方法均 `E_UNSUPPORTED`（"cgroup"） |
+| 客户端被杀 | `TestKillFault` | 全部 12 个业务方法均 `E_UPSTREAM`（"信号 9"） |
+| 调用超时 | `TestTimeoutFault` | 全部 12 个业务方法均 `E_UPSTREAM`（"超时"） |
+| 磁盘满 | `TestDiskFullFault` | 全部 12 个业务方法均 `E_INTERNAL`（"磁盘满"） |
+| cgroup 超限 | `TestCgroupLimitFault` | 全部 12 个业务方法均 `E_UNSUPPORTED`（"cgroup"） |
 
 kill / 握手超时是**黑盒**用例（直接拉起真实 `bin/db-postgres`）；disk / cgroup 是**注入级**用例（执行面注入故障，验证错误映射链路），因为插件没有开关去真的写满磁盘或压爆 cgroup。
 

@@ -1,7 +1,7 @@
 {
   "id": "db-postgres",
   "name": "PostgreSQL 管理插件",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "protocol": "kore.plugin.v1",
   "lifecycle": "lazy",
   "depth_level": "production",
@@ -52,6 +52,7 @@
     "db-postgres.package.plan": "system:read",
     "db-postgres.package.install": "system:admin",
     "db-postgres.package.upgrade": "system:admin",
+    "db-postgres.package.uninstall": "system:admin",
     "db-postgres.cluster.upgradePlan": "system:read",
     "db-postgres.cluster.upgrade": "system:admin"
   },
@@ -97,6 +98,7 @@
     "db-postgres.package.plan",
     "db-postgres.package.install",
     "db-postgres.package.upgrade",
+    "db-postgres.package.uninstall",
     "db-postgres.cluster.upgradePlan",
     "db-postgres.cluster.upgrade"
   ],
@@ -115,7 +117,7 @@
     "data",
     "ops"
   ],
-  "size_bytes": 1740160,
+  "size_bytes": 3060127,
   "requires_root": true,
   "root_actions": [
     {
@@ -194,6 +196,12 @@
       "description": "仅升级已安装的 PostgreSQL 主版本包（包名由插件按受控闭集追加）"
     },
     {
+      "id": "pkg-apt-remove",
+      "argv": ["apt-get", "remove", "-y"],
+      "timeout_s": 300,
+      "description": "卸载 PostgreSQL 软件包（保留数据目录；包名由插件按受控闭集追加）"
+    },
+    {
       "id": "pkg-dnf-makecache",
       "argv": ["dnf", "makecache"],
       "timeout_s": 120,
@@ -213,6 +221,12 @@
       "argv": ["dnf", "upgrade", "-y"],
       "timeout_s": 300,
       "description": "升级 PostgreSQL 软件包（包名由插件按受控闭集追加）"
+    },
+    {
+      "id": "pkg-dnf-remove",
+      "argv": ["dnf", "remove", "-y"],
+      "timeout_s": 300,
+      "description": "卸载 PostgreSQL 软件包（保留数据目录；包名由插件按受控闭集追加）"
     },
     {
       "id": "pg-upgradecluster",

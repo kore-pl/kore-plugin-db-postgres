@@ -6,7 +6,7 @@
 
 ## Поверхность протокола
 
-Протокол `kore.plugin.v1`, возможность `system:admin`, взаимно исключает `db-mysql`. Методы: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, методы записи `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` и методы резервного копирования `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`. Имена методов требуют префикс домена `db-postgres.`; другие домены возвращают `E_NOTFOUND`. Удаление требует явного `confirm=true`.
+Протокол `kore.plugin.v1`, возможность `system:admin`, взаимно исключает `db-mysql`. Методы: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, методы записи `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` методы резервного копирования `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`, методы жизненного цикла `server.start` / `stop` / `restart` / `reload` / `enable` / `disable` / `logs`, методы пакетов `package.plan` / `install` / `upgrade` / `uninstall` (удаление сохраняет каталог данных) и методы кластера `cluster.upgradePlan` / `cluster.upgrade` (обновление мажорной версии с откатом по возможности). Имена методов требуют префикс домена `db-postgres.`; другие домены возвращают `E_NOTFOUND`. Удаление требует явного `confirm=true`.
 
 ## Основные возможности
 
@@ -18,7 +18,7 @@
 
 ## Сборка и проверка
 
-Ежедневная проверка — локальный `make check` (gofmt → go vet → go test -timeout 200s); перед выпуском `make dist` дважды с совпадающим sha256. Сбой из-за типизированного nil имеет отдельный регрессионный барьер `internal/pgop/typednil_test.go`; у резервного копирования есть контрактные и граничные тесты. Версия 0.4.0; взаимно исключает `db-mysql` — не включать запись для обоих одновременно.
+Ежедневная проверка — локальный `make check` (gofmt → go vet → go test -timeout 200s); перед выпуском `make dist` дважды с совпадающим sha256. Сбой из-за типизированного nil имеет отдельный регрессионный барьер `internal/pgop/typednil_test.go`; у резервного копирования есть контрактные и граничные тесты. Версия 0.11.0; взаимно исключает `db-mysql` — не включать запись для обоих одновременно.
 
 ## Связанные ссылки
 

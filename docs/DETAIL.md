@@ -6,7 +6,7 @@
 
 ## 协议面
 
-协议 `kore.plugin.v1`，能力 `system:admin`，与 `db-mysql` 互斥。方法：`config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`，写方法 `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword`，以及备份方法 `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`。方法名必须带 `db-postgres.` 域前缀，其他域返回 `E_NOTFOUND`。删除类方法须显式 `confirm=true`。
+协议 `kore.plugin.v1`，能力 `system:admin`，与 `db-mysql` 互斥。方法：`config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`，写方法 `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword`，备份方法 `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`，生命周期方法 `server.start` / `stop` / `restart` / `reload` / `enable` / `disable` / `logs`，软件包方法 `package.plan` / `install` / `upgrade` / `uninstall`（卸载保留数据目录），以及集群方法 `cluster.upgradePlan` / `cluster.upgrade`（跨大版本升级，失败尽力回退）。方法名必须带 `db-postgres.` 域前缀，其他域返回 `E_NOTFOUND`。删除类方法须显式 `confirm=true`。
 
 ## 核心能力
 
@@ -18,7 +18,7 @@
 
 ## 构建与验证
 
-日常验证用本地 `make check`（gofmt → go vet → go test -timeout 200s）；发布前 `make dist` 连跑两次核对 sha256 一致。类型化 nil 崩溃有专门回归闸门 `internal/pgop/typednil_test.go`；备份/恢复有契约与边界测试。版本 0.4.0；与 `db-mysql` 互斥，不要同时启用写能力。
+日常验证用本地 `make check`（gofmt → go vet → go test -timeout 200s）；发布前 `make dist` 连跑两次核对 sha256 一致。类型化 nil 崩溃有专门回归闸门 `internal/pgop/typednil_test.go`；备份/恢复有契约与边界测试。版本 0.11.0；与 `db-mysql` 互斥，不要同时启用写能力。
 
 ## 相关链接
 

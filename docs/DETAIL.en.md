@@ -6,7 +6,7 @@ This plugin really connects to PostgreSQL instances, lists databases (with sizes
 
 ## Protocol surface
 
-Protocol `kore.plugin.v1`, capability `system:admin`, mutually exclusive with `db-mysql`. Methods: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, write methods `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword`, and backup methods `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`. Method names require the `db-postgres.` domain prefix; other domains return `E_NOTFOUND`. Deletion methods require explicit `confirm=true`.
+Protocol `kore.plugin.v1`, capability `system:admin`, mutually exclusive with `db-mysql`. Methods: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, write methods `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword`, backup methods `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`, lifecycle methods `server.start` / `stop` / `restart` / `reload` / `enable` / `disable` / `logs`, package methods `package.plan` / `install` / `upgrade` / `uninstall` (uninstall keeps the data directory), and cluster methods `cluster.upgradePlan` / `cluster.upgrade` (major-version upgrade with best-effort rollback). Method names require the `db-postgres.` domain prefix; other domains return `E_NOTFOUND`. Deletion methods require explicit `confirm=true`.
 
 ## Core capabilities
 
@@ -18,7 +18,7 @@ Zero shell injection surface: pg_dump / pg_restore / psql all use fixed argv, da
 
 ## Build and verification
 
-Daily verification uses local `make check` (gofmt → go vet → go test -timeout 200s); before release run `make dist` twice and confirm identical sha256. The typed-nil crash has a dedicated regression gate `internal/pgop/typednil_test.go`; backup/restore has contract and boundary tests. Version 0.4.0; mutually exclusive with `db-mysql` — do not enable write capability for both at once.
+Daily verification uses local `make check` (gofmt → go vet → go test -timeout 200s); before release run `make dist` twice and confirm identical sha256. The typed-nil crash has a dedicated regression gate `internal/pgop/typednil_test.go`; backup/restore has contract and boundary tests. Version 0.11.0; mutually exclusive with `db-mysql` — do not enable write capability for both at once.
 
 ## Related links
 

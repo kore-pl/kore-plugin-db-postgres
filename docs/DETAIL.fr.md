@@ -6,7 +6,7 @@ Ce plugin se connecte réellement aux instances PostgreSQL, liste les bases (ave
 
 ## Surface du protocole
 
-Protocole `kore.plugin.v1`, capacité `system:admin`, mutuellement exclusif avec `db-mysql`. Méthodes : `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, méthodes d’écriture `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword`, et méthodes de sauvegarde `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`. Les noms exigent le préfixe de domaine `db-postgres.` ; les autres domaines renvoient `E_NOTFOUND`. Les suppressions exigent `confirm=true` explicite.
+Protocole `kore.plugin.v1`, capacité `system:admin`, mutuellement exclusif avec `db-mysql`. Méthodes : `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, méthodes d’écriture `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword`, méthodes de sauvegarde `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`, méthodes de cycle de vie `server.start` / `stop` / `restart` / `reload` / `enable` / `disable` / `logs`, méthodes de paquet `package.plan` / `install` / `upgrade` / `uninstall` (la désinstallation conserve le répertoire de données) et méthodes de cluster `cluster.upgradePlan` / `cluster.upgrade` (montée de version majeure avec retour arrière au mieux). Les noms exigent le préfixe de domaine `db-postgres.` ; les autres domaines renvoient `E_NOTFOUND`. Les suppressions exigent `confirm=true` explicite.
 
 ## Fonctionnalités clés
 
@@ -18,7 +18,7 @@ Aucune surface d’injection shell : pg_dump / pg_restore / psql utilisent un ar
 
 ## Compilation et vérification
 
-La vérification quotidienne utilise `make check` en local (gofmt → go vet → go test -timeout 200s) ; avant publication, `make dist` deux fois avec sha256 identique. Le crash par nil typé dispose d’un garde-fou de régression dédié `internal/pgop/typednil_test.go` ; la sauvegarde/restauration a des tests de contrat et de limites. Version 0.4.0 ; mutuellement exclusif avec `db-mysql` : ne pas activer l’écriture pour les deux en même temps.
+La vérification quotidienne utilise `make check` en local (gofmt → go vet → go test -timeout 200s) ; avant publication, `make dist` deux fois avec sha256 identique. Le crash par nil typé dispose d’un garde-fou de régression dédié `internal/pgop/typednil_test.go` ; la sauvegarde/restauration a des tests de contrat et de limites. Version 0.11.0 ; mutuellement exclusif avec `db-mysql` : ne pas activer l’écriture pour les deux en même temps.
 
 ## Liens connexes
 

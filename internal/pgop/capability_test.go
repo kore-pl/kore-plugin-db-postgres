@@ -52,6 +52,7 @@ var capabilityTestExpected = map[string]string{
 	"db-postgres.package.plan":        "system:read",
 	"db-postgres.package.install":     "system:admin",
 	"db-postgres.package.upgrade":     "system:admin",
+	"db-postgres.package.uninstall":   "system:admin",
 	"db-postgres.cluster.upgradePlan": "system:read",
 	"db-postgres.cluster.upgrade":     "system:admin",
 }

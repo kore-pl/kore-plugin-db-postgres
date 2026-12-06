@@ -6,7 +6,7 @@ Este complemento se conecta realmente a instancias PostgreSQL, lista bases de da
 
 ## Superficie del protocolo
 
-Protocolo `kore.plugin.v1`, capacidad `system:admin`, mutuamente excluyente con `db-mysql`. Métodos: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, métodos de escritura `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` y métodos de copia `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`. Los nombres requieren el prefijo de dominio `db-postgres.`; otros dominios devuelven `E_NOTFOUND`. Borrar exige `confirm=true` explícito.
+Protocolo `kore.plugin.v1`, capacidad `system:admin`, mutuamente excluyente con `db-mysql`. Métodos: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, métodos de escritura `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` métodos de copia `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`, métodos de ciclo de vida `server.start` / `stop` / `restart` / `reload` / `enable` / `disable` / `logs`, métodos de paquete `package.plan` / `install` / `upgrade` / `uninstall` (desinstalar conserva el directorio de datos) y métodos de clúster `cluster.upgradePlan` / `cluster.upgrade` (actualización de versión mayor con reversión de mejor esfuerzo). Los nombres requieren el prefijo de dominio `db-postgres.`; otros dominios devuelven `E_NOTFOUND`. Borrar exige `confirm=true` explícito.
 
 ## Funcionalidades principales
 
@@ -18,7 +18,7 @@ Superficie de inyección shell cero: pg_dump / pg_restore / psql usan argv fijo,
 
 ## Compilación y verificación
 
-La verificación diaria usa `make check` local (gofmt → go vet → go test -timeout 200s); antes de publicar, `make dist` dos veces con sha256 idéntico. El bloqueo por nil tipado tiene una compuerta de regresión dedicada `internal/pgop/typednil_test.go`; copia/restauración tiene pruebas de contrato y límite. Versión 0.4.0; mutuamente excluyente con `db-mysql`: no habilitar escritura en ambos a la vez.
+La verificación diaria usa `make check` local (gofmt → go vet → go test -timeout 200s); antes de publicar, `make dist` dos veces con sha256 idéntico. El bloqueo por nil tipado tiene una compuerta de regresión dedicada `internal/pgop/typednil_test.go`; copia/restauración tiene pruebas de contrato y límite. Versión 0.11.0; mutuamente excluyente con `db-mysql`: no habilitar escritura en ambos a la vez.
 
 ## Enlaces relacionados
 

@@ -338,9 +338,10 @@ func TestInfoMethodCapabilities(t *testing.T) {
 		"db-postgres.server.disable": "system:admin",
 		"db-postgres.server.logs":    "system:read",
 
-		"db-postgres.package.plan":    "system:read",
-		"db-postgres.package.install": "system:admin",
-		"db-postgres.package.upgrade": "system:admin",
+		"db-postgres.package.plan":      "system:read",
+		"db-postgres.package.install":   "system:admin",
+		"db-postgres.package.upgrade":   "system:admin",
+		"db-postgres.package.uninstall": "system:admin",
 
 		"db-postgres.cluster.upgradePlan": "system:read",
 		"db-postgres.cluster.upgrade":     "system:admin",

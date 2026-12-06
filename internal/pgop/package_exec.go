@@ -69,13 +69,19 @@ func executePackagePlan(cfg Config, action string, plan PackagePlan) (json.RawMe
 	result.VersionBefore = plan.CurrentVersion
 
 	// 先刷新索引：包列表过期会让「安装成功」落到旧版本，回读时才发现不一致。
-	if _, code, err := cfg.RootAction(plan.UpdateAction, nil); err != nil || code != 0 {
-		return nil, packageChannelError(plan.UpdateAction, code, err)
+	// 卸载不需要索引，直接执行 remove。
+	if action != PackageActionUninstall {
+		if _, code, err := cfg.RootAction(plan.UpdateAction, nil); err != nil || code != 0 {
+			return nil, packageChannelError(plan.UpdateAction, code, err)
+		}
 	}
 
 	actionID := plan.InstallAction
-	if action == PackageActionUpgrade {
+	switch action {
+	case PackageActionUpgrade:
 		actionID = plan.UpgradeAction
+	case PackageActionUninstall:
+		actionID = plan.RemoveAction
 	}
 	stdout, code, err := cfg.RootAction(actionID, []string{plan.Package})
 	result.ExitCode = code
@@ -92,6 +98,14 @@ func executePackagePlan(cfg Config, action string, plan PackagePlan) (json.RawMe
 	result.VersionAfter = version
 	if probeErr != nil {
 		return nil, upstream("已执行 " + actionID + "，但回读软件包版本失败: " + probeErr.Error())
+	}
+	if action == PackageActionUninstall {
+		if installed {
+			return nil, upstream(fmt.Sprintf("已执行 %s，但回读显示 %s 仍处于已安装状态；不把「命令退出 0」当作已生效",
+				actionID, plan.Package))
+		}
+		result.Verified = true
+		return encode(result)
 	}
 	if !installed {
 		return nil, upstream(fmt.Sprintf("已执行 %s，但回读显示 %s 仍未安装；不把「命令退出 0」当作已生效",

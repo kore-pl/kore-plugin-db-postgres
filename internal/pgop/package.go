@@ -18,9 +18,10 @@ import (
 
 // 包管理动作（对外参数 action 的取值）。
 const (
-	PackageActionPlan    = "plan"
-	PackageActionInstall = "install"
-	PackageActionUpgrade = "upgrade"
+	PackageActionPlan      = "plan"
+	PackageActionInstall   = "install"
+	PackageActionUpgrade   = "upgrade"
+	PackageActionUninstall = "uninstall"
 )
 
 // 包管理器标识。
@@ -34,9 +35,11 @@ const (
 	actionAptUpdate  = "pkg-apt-update"
 	actionAptInstall = "pkg-apt-install"
 	actionAptUpgrade = "pkg-apt-upgrade"
+	actionAptRemove  = "pkg-apt-remove"
 	actionDNFRefresh = "pkg-dnf-makecache"
 	actionDNFInstall = "pkg-dnf-install"
 	actionDNFUpgrade = "pkg-dnf-upgrade"
+	actionDNFRemove  = "pkg-dnf-remove"
 )
 
 // packageParams 是 package.plan / install / upgrade 的入参。
@@ -65,6 +68,7 @@ type PackagePlan struct {
 	UpdateAction   string             `json:"update_action,omitempty"`
 	InstallAction  string             `json:"install_action,omitempty"`
 	UpgradeAction  string             `json:"upgrade_action,omitempty"`
+	RemoveAction   string             `json:"remove_action,omitempty"`
 	Steps          []string           `json:"steps"`
 	Warnings       []string           `json:"warnings,omitempty"`
 	BlockedReason  string             `json:"blocked_reason,omitempty"`
@@ -120,6 +124,11 @@ func callPackageUpgrade(raw json.RawMessage, cfg Config) (json.RawMessage, *plug
 	return callPackageWrite(raw, cfg, PackageActionUpgrade)
 }
 
+// callPackageUninstall 卸载已安装的软件包（remove，保留数据目录）；dry_run 只返回计划。
+func callPackageUninstall(raw json.RawMessage, cfg Config) (json.RawMessage, *pluginapi.Error) {
+	return callPackageWrite(raw, cfg, PackageActionUninstall)
+}
+
 // callPackageWrite 是 install / upgrade 的共用执行面。
 func callPackageWrite(raw json.RawMessage, cfg Config, action string) (json.RawMessage, *pluginapi.Error) {
 	var p packageParams
@@ -141,6 +150,10 @@ func callPackageWrite(raw json.RawMessage, cfg Config, action string) (json.RawM
 			Code:    pluginapi.E_NOTFOUND,
 			Message: "未检测到已安装的 PostgreSQL 主版本包，无法升级；请先执行 install",
 		}
+	}
+	if action == PackageActionUninstall && !plan.Installed {
+		return nil, &pluginapi.Error{Code: pluginapi.E_NOTFOUND,
+			Message: fmt.Sprintf("软件包 %s 未安装，无需卸载", plan.Package)}
 	}
 	// 安装写账本时以 package.remove 作为回滚；目标已安装会让回滚误删原有软件。
 	if action == PackageActionInstall && plan.Installed {
@@ -176,7 +189,7 @@ func buildPackagePlan(cfg Config, requested, action string) (PackagePlan, *plugi
 		return plan, nil
 	}
 	plan.Supported = true
-	plan.UpdateAction, plan.InstallAction, plan.UpgradeAction = packageActionIDs(manager)
+	plan.UpdateAction, plan.InstallAction, plan.UpgradeAction, plan.RemoveAction = packageActionIDs(manager)
 
 	probe := cfg.Package.probe()
 	for _, candidate := range packageCandidates(manager) {
@@ -349,16 +362,19 @@ func managerBinary(manager string) string {
 	return "apt-get"
 }
 
-// packageActionIDs 返回该包管理器的三条动作 id。
-func packageActionIDs(manager string) (update, install, upgrade string) {
+// packageActionIDs 返回该包管理器的四条动作 id。
+func packageActionIDs(manager string) (update, install, upgrade, remove string) {
 	if manager == packageManagerDNF {
-		return actionDNFRefresh, actionDNFInstall, actionDNFUpgrade
+		return actionDNFRefresh, actionDNFInstall, actionDNFUpgrade, actionDNFRemove
 	}
-	return actionAptUpdate, actionAptInstall, actionAptUpgrade
+	return actionAptUpdate, actionAptInstall, actionAptUpgrade, actionAptRemove
 }
 
 // packageSteps 生成面向人的步骤（与 root_actions 的 argv 对应）。
 func packageSteps(manager, action, pkg string) []string {
+	if action == PackageActionUninstall {
+		return []string{removeCommand(manager, pkg)}
+	}
 	verbs := action
 	if action == PackageActionPlan {
 		verbs = PackageActionInstall
@@ -388,6 +404,16 @@ func installCommand(manager, action, pkg string) string {
 		return "dnf install -y " + pkg
 	}
 	return "apt-get install -y --no-install-recommends " + pkg
+}
+
+func removeCommand(manager, pkg string) string {
+	if pkg == "" {
+		pkg = "<package>"
+	}
+	if manager == packageManagerDNF {
+		return "dnf remove -y " + pkg
+	}
+	return "apt-get remove -y " + pkg
 }
 
 func hasCandidate(candidates []packageCandidate, pkg string) bool {

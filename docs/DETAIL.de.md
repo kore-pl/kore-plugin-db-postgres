@@ -6,7 +6,7 @@ Dieses Plugin verbindet sich tatsächlich mit PostgreSQL-Instanzen, listet Daten
 
 ## Protokollfläche
 
-Protokoll `kore.plugin.v1`, Fähigkeit `system:admin`, gegenseitig ausschließend mit `db-mysql`. Methoden: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, Schreibmethoden `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` sowie Backup-Methoden `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`. Methodennamen benötigen das Domain-Präfix `db-postgres.`; andere Domains liefern `E_NOTFOUND`. Löschen erfordert explizites `confirm=true`.
+Protokoll `kore.plugin.v1`, Fähigkeit `system:admin`, gegenseitig ausschließend mit `db-mysql`. Methoden: `config.get` / `config.set` / `instances` / `databases` / `query` / `status` / `slowlog`, Schreibmethoden `createDatabase` / `dropDatabase` / `createUser` / `dropUser` / `grant` / `changePassword` Backup-Methoden `backup` / `restore` / `backupList` / `backupDelete` / `backupDownload`, Lebenszyklus-Methoden `server.start` / `stop` / `restart` / `reload` / `enable` / `disable` / `logs`, Paketmethoden `package.plan` / `install` / `upgrade` / `uninstall` (Deinstallation behält das Datenverzeichnis) sowie Cluster-Methoden `cluster.upgradePlan` / `cluster.upgrade` (Hauptversions-Upgrade mit Best-Effort-Rollback). Methodennamen benötigen das Domain-Präfix `db-postgres.`; andere Domains liefern `E_NOTFOUND`. Löschen erfordert explizites `confirm=true`.
 
 ## Kernfunktionen
 
@@ -18,7 +18,7 @@ Keine Shell-Injektionsfläche: pg_dump / pg_restore / psql verwenden festes argv
 
 ## Build und Verifizierung
 
-Die tägliche Prüfung nutzt lokales `make check` (gofmt → go vet → go test -timeout 200s); vor dem Release `make dist` zweimal mit identischem sha256. Der Typed-nil-Absturz hat ein eigenes Regressions-Gate `internal/pgop/typednil_test.go`; Backup/Restore verfügt über Vertrags- und Grenztests. Version 0.4.0; gegenseitig ausschließend mit `db-mysql` — nicht für beide gleichzeitig Schreibrechte aktivieren.
+Die tägliche Prüfung nutzt lokales `make check` (gofmt → go vet → go test -timeout 200s); vor dem Release `make dist` zweimal mit identischem sha256. Der Typed-nil-Absturz hat ein eigenes Regressions-Gate `internal/pgop/typednil_test.go`; Backup/Restore verfügt über Vertrags- und Grenztests. Version 0.11.0; gegenseitig ausschließend mit `db-mysql` — nicht für beide gleichzeitig Schreibrechte aktivieren.
 
 ## Verwandte Links
 
