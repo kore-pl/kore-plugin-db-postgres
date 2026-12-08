@@ -157,7 +157,7 @@ func callPackageWrite(raw json.RawMessage, cfg Config, action string) (json.RawM
 	}
 	// 安装写账本时以 package.remove 作为回滚；目标已安装会让回滚误删原有软件。
 	if action == PackageActionInstall && plan.Installed {
-		return nil, invalid("软件包 " + plan.Package + " 已安装；如需升级请使用 upgrade")
+		return nil, invalid("软件包安装状态需确认：" + plan.Package + " 已安装；如需升级请使用 upgrade")
 	}
 	if cfg.RootAction == nil {
 		return nil, &pluginapi.Error{
@@ -274,8 +274,8 @@ func installedMajor(plan PackagePlan) (major string, metaInstalled bool, perr *p
 		majors = append(majors, candidate.Package)
 	}
 	if len(majors) > 1 {
-		return "", metaInstalled, invalid("检测到多个 PostgreSQL 主版本同时安装（" +
-			strings.Join(majors, ", ") + "），请用 package 显式指定目标")
+		return "", metaInstalled, invalid("检测到多个 PostgreSQL 主版本同时安装，请通过参数指定目标（" +
+			strings.Join(majors, ", ") + "）")
 	}
 	if len(majors) == 1 {
 		return majors[0], metaInstalled, nil

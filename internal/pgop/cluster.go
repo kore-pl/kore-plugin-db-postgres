@@ -150,7 +150,7 @@ func buildClusterUpgradePlan(cfg Config, p clusterParams) (ClusterUpgradePlan, *
 	}
 	plan.From, plan.To = from, to
 	if !pgMajorPattern.MatchString(from) || !pgMajorPattern.MatchString(to) {
-		return plan, invalid("主版本必须是 10–19 的两位数")
+		return plan, invalid("主版本必须是 10–19 的两位数，请按此范围填写后重试")
 	}
 	fromNumber, _ := strconv.Atoi(from)
 	toNumber, _ := strconv.Atoi(to)
@@ -158,7 +158,7 @@ func buildClusterUpgradePlan(cfg Config, p clusterParams) (ClusterUpgradePlan, *
 		return plan, invalid(fmt.Sprintf("目标主版本 %s 必须大于当前主版本 %s", to, from))
 	}
 	if !pgClusterPattern.MatchString(plan.Cluster) {
-		return plan, invalid("集群名非法：" + plan.Cluster)
+		return plan, invalid("集群名非法，请填写合法集群名后重试: " + plan.Cluster)
 	}
 
 	for index := range clusters {
@@ -214,7 +214,7 @@ func resolveClusterVersions(p clusterParams, installed []string) (string, string
 	if to == "" {
 		number, err := strconv.Atoi(from)
 		if err != nil {
-			return "", "", invalid("from 必须是两位主版本号")
+			return "", "", invalid("from 必须是两位主版本号，请填写 10–19 后重试")
 		}
 		to = strconv.Itoa(number + 1)
 	}

@@ -205,7 +205,7 @@ func callBackup(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessage
 		return nil, perr
 	}
 	if p.Database == "" {
-		return nil, invalid("缺少必填参数 database（要备份的库名）")
+		return nil, invalid("缺少必填参数 database（要备份的库名），请填写库名后重试")
 	}
 	if err := ValidateDatabaseName(p.Database); err != nil {
 		return nil, invalid(err.Error())
@@ -238,7 +238,7 @@ func callBackup(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessage
 		return nil, perr
 	}
 	if !isBackupFileName(target) {
-		return nil, invalid("备份文件名必须以 .dump / .backup / .tar / .sql / .sql.gz 结尾，便于列表与恢复识别")
+		return nil, invalid("备份文件名必须以 .dump / .backup / .tar / .sql / .sql.gz 结尾，便于列表与恢复识别，请改用支持的后缀后重试")
 	}
 	instance, perr := resolveInstance(cfg, p.Instance)
 	if perr != nil {
@@ -255,7 +255,7 @@ func callBackup(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessage
 	}
 	if data.SizeBytes > maxBackupBytes {
 		_ = os.Remove(target)
-		return nil, invalid("备份文件 " + strconv.FormatInt(data.SizeBytes, 10) + " 字节超过 1 GiB 上限，已删除；请改用表级备份或先清理历史数据")
+		return nil, invalid("备份文件过大，请检查体积：" + strconv.FormatInt(data.SizeBytes, 10) + " 字节超过 1 GiB 上限，已删除；请改用表级备份或先清理历史数据")
 	}
 	if data.SizeBytes == 0 {
 		_ = os.Remove(target)
@@ -283,7 +283,7 @@ func callRestore(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessag
 		return nil, perr
 	}
 	if p.Database == "" {
-		return nil, invalid("缺少必填参数 database（恢复到哪个库）")
+		return nil, invalid("缺少必填参数 database（恢复到哪个库），请填写库名后重试")
 	}
 	if err := ValidateDatabaseName(p.Database); err != nil {
 		return nil, invalid(err.Error())
@@ -304,10 +304,10 @@ func callRestore(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessag
 		return nil, internalErr("读取备份文件信息失败: " + err.Error())
 	}
 	if info.Size() == 0 {
-		return nil, invalid("备份文件为空: " + p.FilePath)
+		return nil, invalid("备份文件为空，请检查文件内容后重试: " + p.FilePath)
 	}
 	if info.Size() > maxBackupBytes {
-		return nil, invalid("备份文件 " + strconv.FormatInt(info.Size(), 10) + " 字节超过 1 GiB 上限，拒绝恢复")
+		return nil, invalid("备份文件过大，请检查体积：" + strconv.FormatInt(info.Size(), 10) + " 字节超过 1 GiB 上限，拒绝恢复")
 	}
 	format, gzip, perr := sniffBackupFormat(source)
 	if perr != nil {
@@ -324,7 +324,7 @@ func callRestore(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessag
 	createdDB := false
 	if !exists {
 		if !p.CreateDatabase {
-			return nil, invalid("目标库 " + p.Database + " 不存在：请先「新建数据库」，或在恢复表单里勾选「库不存在时自动创建」")
+			return nil, invalid("目标库需存在，请检查：" + p.Database + " 不存在：请先「新建数据库」，或在恢复表单里勾选「库不存在时自动创建」")
 		}
 		if _, err := exec.CreateDatabase(instance, p.Database, ""); !isNilError(err) {
 			return nil, classify(err)
@@ -378,7 +378,7 @@ func callBackupList(raw json.RawMessage, cfg Config) (json.RawMessage, *pluginap
 		limit = defaultBackupListLimit
 	}
 	if limit > maxBackupListLimit {
-		return nil, invalid("limit 上限为 " + strconv.Itoa(maxBackupListLimit))
+		return nil, invalid("limit 超过上限，请调小后重试：" + strconv.Itoa(maxBackupListLimit))
 	}
 	prefix := ""
 	if p.Database != "" {
@@ -454,7 +454,7 @@ func callBackupDelete(raw json.RawMessage, cfg Config) (json.RawMessage, *plugin
 		return nil, perr
 	}
 	if !isBackupFileName(target) {
-		return nil, invalid("只能删除 .dump / .backup / .tar / .sql / .sql.gz 备份文件")
+		return nil, invalid("只能删除 .dump / .backup / .tar / .sql / .sql.gz 备份文件，请改用支持的后缀后重试")
 	}
 	info, err := os.Stat(target)
 	if err != nil {
@@ -477,14 +477,14 @@ func callBackupDownload(raw json.RawMessage, cfg Config) (json.RawMessage, *plug
 		return nil, perr
 	}
 	if p.Offset < 0 {
-		return nil, invalid("offset 不能为负数")
+		return nil, invalid("offset 不能为负数，请填写非负整数后重试")
 	}
 	limit := p.Limit
 	if limit == 0 {
 		limit = DefaultDownloadChunk
 	}
 	if limit < 0 || limit > MaxDownloadChunk {
-		return nil, invalid("limit 必须在 1-4194304 字节之间（不传按 4 MiB）")
+		return nil, invalid("limit 必须在 1-4194304 字节之间（不传按 4 MiB），请按此范围填写后重试")
 	}
 	root, perr := backupRoot(cfg)
 	if perr != nil {
@@ -495,7 +495,7 @@ func callBackupDownload(raw json.RawMessage, cfg Config) (json.RawMessage, *plug
 		return nil, perr
 	}
 	if !isBackupFileName(target) {
-		return nil, invalid("只能下载备份文件（.dump / .backup / .tar / .sql / .sql.gz）")
+		return nil, invalid("只能下载备份文件（.dump / .backup / .tar / .sql / .sql.gz），请选择备份文件后重试")
 	}
 	file, err := os.Open(target)
 	if err != nil {
@@ -507,7 +507,7 @@ func callBackupDownload(raw json.RawMessage, cfg Config) (json.RawMessage, *plug
 		return nil, internalErr("读取备份文件信息失败: " + err.Error())
 	}
 	if p.Offset > info.Size() {
-		return nil, invalid("offset 超过备份文件大小")
+		return nil, invalid("offset 超过备份文件大小，请调小后重试")
 	}
 	if _, err := file.Seek(p.Offset, io.SeekStart); err != nil {
 		return nil, internalErr("定位备份文件偏移失败: " + err.Error())
@@ -547,7 +547,7 @@ func normalizeBackupFormat(raw string) (string, *pluginapi.Error) {
 	case FormatSQL:
 		return FormatSQL, nil
 	}
-	return "", invalid("format 只支持 custom（默认，pg_dump 归档）或 sql（纯文本）")
+	return "", invalid("format 只支持 custom（默认，pg_dump 归档）或 sql（纯文本），请改用支持的值后重试")
 }
 
 // normalizeCompression 归一化压缩级别：nil 走默认 6，0 表示不压缩，1-9 显式级别。
@@ -557,7 +557,7 @@ func normalizeCompression(raw *int, format string) (int, *pluginapi.Error) {
 	}
 	level := *raw
 	if level < 0 || level > 9 {
-		return 0, invalid("compress 必须在 0-9 之间（0 = 不压缩，1-9 为压缩级别）")
+		return 0, invalid("compress 必须在 0-9 之间（0 = 不压缩，1-9 为压缩级别），请按此范围填写后重试")
 	}
 	return level, nil
 }
@@ -577,7 +577,7 @@ func defaultBackupName(database, format string, compress int) string {
 // validateBackupTables 校验表级备份的表名列表：白名单、去重、上限 1024。
 func validateBackupTables(tables []string) ([]string, *pluginapi.Error) {
 	if len(tables) > maxBackupTables {
-		return nil, invalid("tables 数量超过上限 " + strconv.Itoa(maxBackupTables))
+		return nil, invalid("tables 数量超过上限，请减少表名后重试：" + strconv.Itoa(maxBackupTables))
 	}
 	seen := make(map[string]struct{}, len(tables))
 	out := make([]string, 0, len(tables))

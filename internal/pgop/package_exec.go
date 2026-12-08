@@ -63,7 +63,7 @@ func systemProbe(manager, pkg string) (string, bool, error) {
 // executePackagePlan 执行「刷新索引 → 安装/仅升级 → 回读」。
 func executePackagePlan(cfg Config, action string, plan PackagePlan) (json.RawMessage, *pluginapi.Error) {
 	if plan.Package == "" {
-		return nil, invalid("未能确定目标软件包")
+		return nil, invalid("未能确定目标软件包，请通过参数指定软件包后重试")
 	}
 	result := PackageResult{Action: action, Package: plan.Package, Manager: plan.Manager, Plan: plan}
 	result.VersionBefore = plan.CurrentVersion

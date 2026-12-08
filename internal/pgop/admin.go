@@ -42,7 +42,7 @@ func callCreateDatabase(raw json.RawMessage, cfg Config, exec Executor) (json.Ra
 		return nil, perr
 	}
 	if p.Name == "" {
-		return nil, invalid("缺少必填参数 name")
+		return nil, invalid("缺少必填参数 name，请填写库名后重试")
 	}
 	if err := ValidateDatabaseName(p.Name); err != nil {
 		return nil, invalid(err.Error())
@@ -50,7 +50,7 @@ func callCreateDatabase(raw json.RawMessage, cfg Config, exec Executor) (json.Ra
 	owner := strings.TrimSpace(p.Owner)
 	if owner != "" {
 		if err := ValidateRoleName(owner); err != nil {
-			return nil, invalid("owner 非法: " + err.Error())
+			return nil, invalid("owner 非法，请填写合法角色名后重试: " + err.Error())
 		}
 	}
 	instance, perr := findInstance(cfg, p.Instance)
@@ -75,7 +75,7 @@ func callDropDatabase(raw json.RawMessage, cfg Config, exec Executor) (json.RawM
 		return nil, perr
 	}
 	if p.Name == "" {
-		return nil, invalid("缺少必填参数 name")
+		return nil, invalid("缺少必填参数 name，请填写库名后重试")
 	}
 	if err := ValidateDatabaseName(p.Name); err != nil {
 		return nil, invalid(err.Error())
@@ -107,7 +107,7 @@ func callCreateUser(raw json.RawMessage, cfg Config, exec Executor) (json.RawMes
 		return nil, perr
 	}
 	if p.User == "" {
-		return nil, invalid("缺少必填参数 user")
+		return nil, invalid("缺少必填参数 user，请填写用户名后重试")
 	}
 	if err := ValidateRoleName(p.User); err != nil {
 		return nil, invalid(err.Error())
@@ -139,7 +139,7 @@ func callDropUser(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessa
 		return nil, perr
 	}
 	if p.User == "" {
-		return nil, invalid("缺少必填参数 user")
+		return nil, invalid("缺少必填参数 user，请填写用户名后重试")
 	}
 	if err := ValidateRoleName(p.User); err != nil {
 		return nil, invalid(err.Error())
@@ -171,10 +171,10 @@ func callGrant(raw json.RawMessage, cfg Config, exec Executor) (json.RawMessage,
 		return nil, perr
 	}
 	if p.User == "" {
-		return nil, invalid("缺少必填参数 user")
+		return nil, invalid("缺少必填参数 user，请填写用户名后重试")
 	}
 	if p.Database == "" {
-		return nil, invalid("缺少必填参数 database")
+		return nil, invalid("缺少必填参数 database，请填写库名后重试")
 	}
 	if err := ValidateRoleName(p.User); err != nil {
 		return nil, invalid(err.Error())
@@ -211,10 +211,10 @@ func callChangePassword(raw json.RawMessage, cfg Config, exec Executor) (json.Ra
 		return nil, perr
 	}
 	if p.User == "" {
-		return nil, invalid("缺少必填参数 user")
+		return nil, invalid("缺少必填参数 user，请填写用户名后重试")
 	}
 	if strings.TrimSpace(p.Password) == "" {
-		return nil, invalid("缺少必填参数 password")
+		return nil, invalid("缺少必填参数 password，请填写密码后重试")
 	}
 	if err := ValidateRoleName(p.User); err != nil {
 		return nil, invalid(err.Error())

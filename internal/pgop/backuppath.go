@@ -67,16 +67,16 @@ func isBackupFileName(name string) bool {
 // validateBackupPath 做纯词法校验，返回归一化后的绝对路径（不访问文件系统）。
 func validateBackupPath(root, raw string) (string, *pluginapi.Error) {
 	if strings.TrimSpace(raw) == "" {
-		return "", invalid("file_path 不得为空")
+		return "", invalid("file_path 不得为空，请填写备份文件路径后重试")
 	}
 	if raw != strings.TrimSpace(raw) {
-		return "", invalid("file_path 不得含首尾空白")
+		return "", invalid("file_path 不得含首尾空白，请去掉空格后重试")
 	}
 	if strings.ContainsRune(raw, 0) {
-		return "", invalid("file_path 含 NUL 字节")
+		return "", invalid("file_path 含 NUL 字节，请去掉该字符后重试")
 	}
 	if strings.Contains(raw, "\\") {
-		return "", invalid("file_path 含反斜杠")
+		return "", invalid("file_path 含反斜杠，请改用正斜杠后重试")
 	}
 	rootClean := filepath.Clean(strings.TrimSpace(root))
 	if rootClean == "" || !filepath.IsAbs(rootClean) {
@@ -84,7 +84,7 @@ func validateBackupPath(root, raw string) (string, *pluginapi.Error) {
 	}
 	for _, segment := range strings.Split(raw, "/") {
 		if segment == ".." {
-			return "", invalid("file_path 含 .. 段，禁止穿越")
+			return "", invalid("file_path 含 .. 段，禁止穿越，请改用备份目录内的路径后重试")
 		}
 	}
 	var joined string
@@ -94,7 +94,7 @@ func validateBackupPath(root, raw string) (string, *pluginapi.Error) {
 		joined = filepath.Join(rootClean, raw)
 	}
 	if !withinRoot(rootClean, joined) {
-		return "", invalid("file_path 越出备份目录")
+		return "", invalid("file_path 越出备份目录，请使用备份目录内的路径后重试")
 	}
 	return joined, nil
 }
@@ -111,7 +111,7 @@ func evalRealRoot(root string) (string, *pluginapi.Error) {
 	}
 	info, err := os.Stat(real)
 	if err != nil || !info.IsDir() {
-		return "", invalid("备份目录不可用")
+		return "", invalid("备份目录不可用，请检查目录权限后重试")
 	}
 	return real, nil
 }
@@ -138,19 +138,19 @@ func ResolveExistingBackup(root, raw string) (string, *pluginapi.Error) {
 	real, err := filepath.EvalSymlinks(joined)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return "", invalid("备份文件不存在: " + raw + "（先「备份」生成文件，或刷新列表确认文件名）")
+			return "", invalid("备份文件不存在，请检查文件名或刷新列表后重试: " + raw + "（先「备份」生成文件，或刷新列表确认文件名）")
 		}
 		return "", internalErr("解析备份文件失败: " + err.Error())
 	}
 	if !withinRoot(realRoot, real) {
-		return "", invalid("file_path 经符号链接解析后越出备份目录")
+		return "", invalid("file_path 经符号链接解析后越出备份目录，请使用备份目录内的路径后重试")
 	}
 	info, err := os.Stat(real)
 	if err != nil {
 		return "", internalErr("读取备份文件信息失败: " + err.Error())
 	}
 	if !info.Mode().IsRegular() {
-		return "", invalid("file_path 必须是普通文件")
+		return "", invalid("file_path 必须是普通文件，请选择普通文件后重试")
 	}
 	return real, nil
 }
@@ -171,7 +171,7 @@ func ResolveBackupTarget(root, raw string) (string, *pluginapi.Error) {
 		real, err := filepath.EvalSymlinks(current)
 		if err == nil {
 			if !withinRoot(realRoot, real) {
-				return "", invalid("file_path 经符号链接解析后越出备份目录")
+				return "", invalid("file_path 经符号链接解析后越出备份目录，请使用备份目录内的路径后重试")
 			}
 			return filepath.Join(real, tail), nil
 		}
@@ -180,7 +180,7 @@ func ResolveBackupTarget(root, raw string) (string, *pluginapi.Error) {
 		}
 		parent := filepath.Dir(current)
 		if parent == current {
-			return "", invalid("备份路径不存在")
+			return "", invalid("备份路径不存在，请检查目录后重试")
 		}
 		tail = filepath.Join(filepath.Base(current), tail)
 		current = parent
