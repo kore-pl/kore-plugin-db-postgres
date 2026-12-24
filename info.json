@@ -1,7 +1,7 @@
 {
   "id": "db-postgres",
   "name": "PostgreSQL 管理插件",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "protocol": "kore.plugin.v1",
   "lifecycle": "lazy",
   "depth_level": "production",
@@ -103,7 +103,7 @@
     "db-postgres.cluster.upgrade"
   ],
   "triggers": [],
-  "requires_kore": ">=0.1.15 <0.2.0",
+  "requires_kore": ">=0.1.15 <0.3.0",
   "resources": {
     "memory_mb": 8,
     "cpu_quota": "20%",
@@ -117,7 +117,7 @@
     "data",
     "ops"
   ],
-  "size_bytes": 3060128,
+  "size_bytes": 3060824,
   "requires_root": true,
   "root_actions": [
     {
